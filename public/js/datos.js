@@ -8,7 +8,8 @@ export const SISTEMAS = {
   respiratorio: { nombre: 'Respiratorio', color: '#f2a6b5', icono: '🫁', desc: 'Intercambio de gases: incorpora oxígeno y elimina dióxido de carbono.' },
   digestivo:    { nombre: 'Digestivo',    color: '#e0905a', icono: '🍽️', desc: 'Degrada los alimentos, absorbe nutrientes y elimina residuos.' },
   urinario:     { nombre: 'Urinario',     color: '#b5651d', icono: '💧', desc: 'Filtra la sangre, regula agua y electrolitos y elimina desechos en la orina.' },
-  nervioso:     { nombre: 'Nervioso',     color: '#f4d35e', icono: '🧠', desc: 'Recibe estímulos, procesa información y coordina las respuestas del cuerpo.' }
+  nervioso:     { nombre: 'Nervioso',     color: '#f4d35e', icono: '🧠', desc: 'Recibe estímulos, procesa información y coordina las respuestas del cuerpo.' },
+  endocrino:    { nombre: 'Endocrino',    color: '#9b7fd1', icono: '⚗️', desc: 'Glándulas que liberan hormonas a la sangre para regular el metabolismo, el crecimiento y la respuesta al estrés.' }
 };
 
 export const ESTRUCTURAS = {
@@ -112,6 +113,34 @@ export const ESTRUCTURAS = {
     funcion: 'Músculo de la pantorrilla que realiza la flexión plantar (ponerse de puntillas) y ayuda a flexionar la rodilla.',
     dato: 'Se une al talón mediante el tendón de Aquiles, el más fuerte del cuerpo.' },
 
+  masetero: { nombre: 'Masetero', sistema: 'muscular', corta: 'Cierra la mandíbula para masticar',
+    funcion: 'Músculo de la mejilla que eleva la mandíbula y cierra la boca con fuerza al masticar.',
+    dato: 'Por su tamaño, es uno de los músculos que más fuerza puede ejercer en el cuerpo.' },
+  temporal: { nombre: 'Temporal', sistema: 'muscular', corta: 'Eleva y retrae la mandíbula',
+    funcion: 'Músculo en abanico a los lados del cráneo que eleva la mandíbula y la lleva hacia atrás.',
+    dato: 'Puedes sentirlo contraerse en la sien al apretar los dientes.' },
+  serrato: { nombre: 'Serrato anterior', sistema: 'muscular', corta: 'Mantiene la escápula pegada al tórax',
+    funcion: 'Músculo del costado del tórax con forma de sierra; lleva la escápula hacia adelante y la fija contra las costillas.',
+    dato: 'Si se paraliza, la escápula sobresale como un ala ("escápula alada").' },
+  romboides: { nombre: 'Romboides', sistema: 'muscular', corta: 'Acerca las escápulas a la columna',
+    funcion: 'Músculos entre la columna y el borde de la escápula que la retraen (juntan los omóplatos).',
+    dato: 'Mantenerlos fuertes ayuda a evitar la postura encorvada.' },
+  erector_columna: { nombre: 'Erector de la columna', sistema: 'muscular', corta: 'Mantiene la espalda erguida',
+    funcion: 'Conjunto de músculos a ambos lados de la columna que la extienden y mantienen la postura.',
+    dato: 'Trabaja de forma continua mientras estás de pie o sentado.' },
+  gluteo_medio: { nombre: 'Glúteo medio', sistema: 'muscular', corta: 'Estabiliza la pelvis al caminar',
+    funcion: 'Abduce la cadera y mantiene la pelvis nivelada cuando se apoya un solo pie.',
+    dato: 'Su debilidad produce una marcha en la que la cadera cae hacia un lado (signo de Trendelenburg).' },
+  aductores: { nombre: 'Aductores', sistema: 'muscular', corta: 'Juntan las piernas',
+    funcion: 'Grupo de músculos de la cara interna del muslo que llevan la pierna hacia la línea media.',
+    dato: 'Son los músculos de la "ingle" que se lesionan en deportes con cambios de dirección.' },
+  sartorio: { nombre: 'Sartorio', sistema: 'muscular', corta: 'Flexiona y rota la cadera y la rodilla',
+    funcion: 'Músculo largo en forma de cinta que cruza el muslo en diagonal; flexiona, abduce y rota la cadera y flexiona la rodilla.',
+    dato: 'Es el músculo más largo del cuerpo; su nombre viene de "sastre", por la postura de piernas cruzadas.' },
+  soleo: { nombre: 'Sóleo', sistema: 'muscular', corta: 'Flexión plantar; ayuda al retorno venoso',
+    funcion: 'Músculo profundo de la pantorrilla que, junto al gastrocnemio, pone el pie en punta y mantiene la postura de pie.',
+    dato: 'Se le llama "segundo corazón" porque al contraerse empuja la sangre de las venas hacia arriba.' },
+
   // ---------------- CIRCULATORIO ----------------
   corazon: { nombre: 'Corazón', sistema: 'circulatorio', corta: 'Bombea la sangre a todo el cuerpo',
     funcion: 'Bomba muscular de cuatro cavidades. El lado derecho envía sangre a los pulmones y el izquierdo al resto del cuerpo.',
@@ -144,7 +173,23 @@ export const ESTRUCTURAS = {
     funcion: 'Retornan la sangre de las piernas. Tienen válvulas y dependen del bombeo de los músculos de la pantorrilla.',
     dato: 'Cuando esas válvulas fallan aparecen las várices.' },
 
+  arterias_renales: { nombre: 'Arterias renales', sistema: 'circulatorio', corta: 'Llevan sangre a los riñones',
+    funcion: 'Ramas de la aorta abdominal que irrigan los riñones; reciben cerca de una quinta parte del gasto cardíaco.',
+    dato: 'Por los riñones pasa alrededor de 1 litro de sangre por minuto.' },
+  arteria_mesenterica: { nombre: 'Arteria mesentérica superior', sistema: 'circulatorio', corta: 'Irriga el intestino',
+    funcion: 'Rama de la aorta que lleva sangre al intestino delgado y a la primera parte del intestino grueso.',
+    dato: 'Su obstrucción (isquemia mesentérica) es una urgencia quirúrgica.' },
+  vena_safena: { nombre: 'Vena safena mayor', sistema: 'circulatorio', corta: 'Vena superficial más larga del cuerpo',
+    funcion: 'Vena superficial que sube por la cara interna de la pierna y el muslo hasta la vena femoral.',
+    dato: 'Se usa como injerto en las cirugías de bypass coronario.' },
+  bazo: { nombre: 'Bazo', sistema: 'circulatorio', corta: 'Filtra la sangre y participa en la defensa',
+    funcion: 'Órgano del sistema linfático, a la izquierda del estómago. Elimina glóbulos rojos viejos y ayuda a combatir infecciones.',
+    dato: 'Se puede vivir sin bazo, pero aumenta el riesgo de algunas infecciones.' },
+
   // ---------------- RESPIRATORIO ----------------
+  faringe: { nombre: 'Faringe', sistema: 'respiratorio', corta: 'Conducto común para aire y alimento',
+    funcion: 'Tubo muscular detrás de la nariz y la boca por el que pasan tanto el aire como el alimento.',
+    dato: 'Al tragar, la epiglotis cierra la laringe para que el alimento vaya al esófago.' },
   laringe: { nombre: 'Laringe', sistema: 'respiratorio', corta: 'Contiene las cuerdas vocales',
     funcion: 'Conducto entre faringe y tráquea que contiene las cuerdas vocales y protege la vía aérea al tragar (epiglotis).',
     dato: 'La "manzana de Adán" es el cartílago tiroides de la laringe.' },
@@ -187,6 +232,13 @@ export const ESTRUCTURAS = {
     funcion: 'Mide alrededor de 1,5 m (ciego, colon y recto). Absorbe agua y sales y forma las heces.',
     dato: 'Alberga billones de bacterias que producen vitaminas como la K.' },
 
+  glandulas_salivales: { nombre: 'Glándulas salivales', sistema: 'digestivo', corta: 'Producen saliva',
+    funcion: 'Parótidas, submandibulares y sublinguales: producen saliva, que humedece el alimento e inicia la digestión del almidón (amilasa).',
+    dato: 'Producen entre 1 y 1,5 litros de saliva al día.' },
+  apendice: { nombre: 'Apéndice', sistema: 'digestivo', corta: 'Pequeño tubo unido al ciego',
+    funcion: 'Prolongación del ciego con tejido linfático; se cree que sirve de reserva de bacterias intestinales beneficiosas.',
+    dato: 'Su inflamación (apendicitis) es la urgencia quirúrgica abdominal más frecuente.' },
+
   // ---------------- URINARIO ----------------
   rinones: { nombre: 'Riñones', sistema: 'urinario', corta: 'Filtran la sangre y producen orina',
     funcion: 'Dos órganos con forma de fríjol que filtran unos 180 L de sangre al día y regulan agua, sales y presión arterial.',
@@ -197,6 +249,10 @@ export const ESTRUCTURAS = {
   vejiga: { nombre: 'Vejiga', sistema: 'urinario', corta: 'Almacena la orina',
     funcion: 'Órgano muscular hueco que almacena la orina; la sensación de orinar aparece hacia los 200–300 mL.',
     dato: 'Su capacidad máxima ronda los 400–600 mL en un adulto.' },
+
+  uretra: { nombre: 'Uretra', sistema: 'urinario', corta: 'Conduce la orina al exterior',
+    funcion: 'Conducto que lleva la orina desde la vejiga hacia el exterior del cuerpo.',
+    dato: 'Mide unos 4 cm en la mujer y unos 20 cm en el hombre.' },
 
   // ---------------- NERVIOSO ----------------
   cerebro: { nombre: 'Cerebro', sistema: 'nervioso', corta: 'Centro del pensamiento y del control voluntario',
@@ -213,7 +269,30 @@ export const ESTRUCTURAS = {
     dato: 'La compresión del nervio mediano en la muñeca produce el síndrome del túnel carpiano.' },
   nervio_ciatico: { nombre: 'Nervio ciático', sistema: 'nervioso', corta: 'Inerva la parte posterior de la pierna',
     funcion: 'Nervio que sale de la región lumbosacra y baja por la parte posterior del muslo hasta el pie.',
-    dato: 'Es el nervio más largo y grueso del cuerpo: casi tan ancho como un dedo.' }
+    dato: 'Es el nervio más largo y grueso del cuerpo: casi tan ancho como un dedo.' },
+  tronco_encefalico: { nombre: 'Tronco encefálico', sistema: 'nervioso', corta: 'Controla respiración y ritmo cardíaco',
+    funcion: 'Mesencéfalo, protuberancia y bulbo raquídeo: conecta el cerebro con la médula y controla funciones vitales automáticas.',
+    dato: 'De él salen 10 de los 12 pares de nervios craneales.' },
+  nervios_intercostales: { nombre: 'Nervios intercostales', sistema: 'nervioso', corta: 'Inervan la pared del tórax',
+    funcion: 'Nervios que corren bajo cada costilla e inervan los músculos intercostales y la piel del tórax y el abdomen.',
+    dato: 'Su irritación produce un dolor en banda alrededor del tórax (neuralgia intercostal).' },
+  nervio_femoral: { nombre: 'Nervio femoral', sistema: 'nervioso', corta: 'Inerva el cuádriceps',
+    funcion: 'Nervio que baja por la cara anterior del muslo; controla el cuádriceps y da sensibilidad a la parte anterior del muslo.',
+    dato: 'Es el responsable del reflejo rotuliano que el médico prueba con el martillo.' },
+
+  // ---------------- ENDOCRINO ----------------
+  hipofisis: { nombre: 'Hipófisis', sistema: 'endocrino', corta: 'Glándula maestra que regula a las demás',
+    funcion: 'Pequeña glándula en la base del cerebro que produce hormonas que controlan la tiroides, las suprarrenales, el crecimiento y la reproducción.',
+    dato: 'Tiene el tamaño de un garbanzo y pesa menos de 1 gramo.' },
+  tiroides: { nombre: 'Tiroides', sistema: 'endocrino', corta: 'Regula el metabolismo',
+    funcion: 'Glándula en forma de mariposa en el cuello que produce las hormonas tiroideas (T3 y T4), que regulan el metabolismo.',
+    dato: 'Necesita yodo para funcionar; por eso la sal de cocina es yodada.' },
+  timo: { nombre: 'Timo', sistema: 'endocrino', corta: 'Madura los linfocitos T',
+    funcion: 'Glándula detrás del esternón donde maduran los linfocitos T del sistema inmune; es grande en la infancia y se atrofia en el adulto.',
+    dato: 'Después de la pubertad se va reemplazando por grasa.' },
+  suprarrenales: { nombre: 'Glándulas suprarrenales', sistema: 'endocrino', corta: 'Producen adrenalina y cortisol',
+    funcion: 'Dos glándulas sobre los riñones que producen adrenalina, cortisol y aldosterona (respuesta al estrés y regulación de la presión).',
+    dato: 'La adrenalina que liberan acelera el corazón en segundos ante un susto.' }
 };
 
 // Preguntas adicionales (además de las que se generan automáticamente con los datos)
@@ -227,5 +306,7 @@ export const PREGUNTAS_EXTRA = [
   { p: '¿Dónde se absorbe la mayor parte de los nutrientes?', o: ['Intestino delgado', 'Estómago', 'Intestino grueso', 'Esófago'], r: 0, sistema: 'digestivo' },
   { p: '¿Cuál es la unidad funcional del riñón?', o: ['La nefrona', 'La neurona', 'El alvéolo', 'La sarcómera'], r: 0, sistema: 'urinario' },
   { p: '¿Qué parte del encéfalo coordina el equilibrio?', o: ['Cerebelo', 'Bulbo raquídeo', 'Hipotálamo', 'Lóbulo frontal'], r: 0, sistema: 'nervioso' },
+  { p: '¿Qué glándula produce la adrenalina?', o: ['Suprarrenales', 'Tiroides', 'Hipófisis', 'Timo'], r: 0, sistema: 'endocrino' },
+  { p: '¿Qué hormona produce la tiroides?', o: ['Tiroxina (T4)', 'Insulina', 'Cortisol', 'Adrenalina'], r: 0, sistema: 'endocrino' },
   { p: 'Si la frecuencia cardíaca es 75 lpm y el volumen sistólico 70 mL, el gasto cardíaco es aprox.:', o: ['5,25 L/min', '0,52 L/min', '52,5 L/min', '7,5 L/min'], r: 0, sistema: 'circulatorio' }
 ];

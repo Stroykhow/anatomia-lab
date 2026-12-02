@@ -16,7 +16,7 @@ export function buildModel() {
   root.name = 'cuerpo';
 
   const systems = {};
-  for (const s of ['piel', 'oseo', 'muscular', 'circulatorio', 'respiratorio', 'digestivo', 'urinario', 'nervioso']) {
+  for (const s of ['piel', 'oseo', 'muscular', 'circulatorio', 'respiratorio', 'digestivo', 'urinario', 'nervioso', 'endocrino']) {
     systems[s] = new THREE.Group();
     systems[s].name = s;
     root.add(systems[s]);
@@ -193,6 +193,10 @@ export function buildModel() {
       pts.push(V(rx * Math.cos(t), y0 - 0.05 * (1 + Math.sin(t)) / 2, cz + rz * Math.sin(t)));
     }
     add('oseo', 'costillas', tube(curve(pts), 0.0055, 90), H, HU);
+    if (i >= 1 && i <= 10) {
+      const np = pts.map((p) => V(p.x * 0.97, p.y - 0.009, (p.z - cz) * 0.97 + cz));
+      add('nervioso', 'nervios_intercostales', tube(curve(np), 0.0012, 70), '#f0d070', { tipo: 'nervio', emissive: '#2a2000' });
+    }
     if (i < 7) {
       sides((s) => {
         const end = s > 0 ? pts[28] : pts[0];
@@ -276,6 +280,16 @@ export function buildModel() {
     add('muscular', 'cuadriceps', fusiform(V(s * 0.102, 0.9, 0.03), V(s * 0.097, 0.53, 0.04), 0.055, 0.9), M, MU);
     add('muscular', 'isquiotibiales', fusiform(V(s * 0.09, 0.87, -0.04), V(s * 0.095, 0.52, -0.04), 0.047, 0.9), M, MU);
     add('muscular', 'gastrocnemio', fusiform(V(s * 0.095, 0.47, -0.035), V(s * 0.093, 0.16, -0.03), 0.04, 0.85), M, MU);
+    add('muscular', 'masetero', at(ellipsoid(0.011, 0.024, 0.017), V(s * 0.058, 1.553, 0.03), [-0.25, 0, 0]), M, MU);
+    add('muscular', 'temporal', at(deform((x, y, z) => [x * 0.009, y * 0.038 * (y > 0 ? 1 : 0.8), z * 0.05 * (1 - 0.3 * y)]), V(s * 0.082, 1.66, 0.0)), M, MU);
+    for (let k = 0; k < 4; k++) add('muscular', 'serrato', at(ellipsoid(0.011, 0.022, 0.028), V(s * (0.135 + k * 0.004), 1.31 - k * 0.034, 0.045 - k * 0.005), [0, s * 0.4, s * 0.45]), M, MU);
+    add('muscular', 'romboides', at(ellipsoid(0.038, 0.05, 0.009), V(s * 0.05, 1.33, -0.102), [0.2, 0, s * 0.45]), M, MU);
+    add('muscular', 'erector_columna', fusiform(V(s * 0.024, 1.47, -0.095), V(s * 0.03, 0.97, -0.1), 0.019, 0.7), M, MU);
+    add('muscular', 'gluteo_medio', at(ellipsoid(0.06, 0.045, 0.03), V(s * 0.115, 0.995, -0.045), [0, s * 0.5, s * -0.3]), M, MU);
+    add('muscular', 'aductores', fusiform(V(s * 0.035, 0.89, 0.0), V(s * 0.085, 0.55, -0.008), 0.042, 0.85), M, MU);
+    add('muscular', 'sartorio', tubeVar([V(s * 0.125, 0.98, 0.04), V(s * 0.11, 0.82, 0.075), V(s * 0.075, 0.64, 0.045), V(s * 0.072, 0.5, 0.005), V(s * 0.085, 0.44, 0.015)], 60,
+      (t) => 0.007 + 0.004 * Math.sin(Math.PI * t)), M, MU);
+    add('muscular', 'soleo', fusiform(V(s * 0.097, 0.4, -0.022), V(s * 0.095, 0.1, -0.028), 0.036, 0.8), M, MU);
     add('muscular', 'tibial_anterior', fusiform(V(s * 0.106, 0.46, 0.028), V(s * 0.098, 0.1, 0.03), 0.019), M, MU);
   });
 
@@ -329,6 +343,23 @@ export function buildModel() {
                             V(s * 0.085, 0.7, 0.02), V(s * 0.075, 0.88, 0.02), V(s * 0.06, 0.93, -0.02), V(-0.015, 0.98, -0.03)], 0.0035, false, 0.0075);
   });
 
+  vessel('arterias_renales', [V(0.004, 1.05, -0.048), V(0.03, 1.052, -0.05), V(0.052, 1.055, -0.052)], 0.0038, true);
+  vessel('arterias_renales', [V(0.004, 1.045, -0.048), V(-0.025, 1.043, -0.05), V(-0.05, 1.04, -0.052)], 0.0038, true);
+  vessel('arteria_mesenterica', [V(0.003, 1.085, -0.045), V(0.004, 1.07, -0.02), V(0.0, 1.03, 0.025), V(-0.01, 0.98, 0.05)], 0.0042, true, 0.0025);
+  for (let k = 0; k < 5; k++) vessel('arteria_mesenterica', [V(0.002, 1.06 - k * 0.012, -0.005 + k * 0.008), V(-0.03 + k * 0.016, 1.0 - k * 0.012, 0.05)], 0.0016, true);
+  add('circulatorio', 'bazo', at(deform((x, y, z) => [x * 0.02 * (x < 0 ? 0.7 : 1), y * 0.042, z * 0.03]), V(0.1, 1.085, -0.04), [0, 0.5, -0.2]), '#6b2a45', { tipo: 'organo', clearcoat: 0.7 });
+  vessel('aorta', [V(0.004, 1.09, -0.045), V(0.05, 1.095, -0.04), V(0.085, 1.09, -0.035)], 0.0028, true); // arteria esplénica
+  sides((s) => {
+    // Ramas: radial y cubital en el antebrazo; tibiales en la pierna; ramas faciales y cerebrales
+    vessel('arteria_braquial', [V(s * 0.253, 1.13, 0.022), V(s * 0.28, 1.0, 0.035), V(s * 0.31, 0.87, 0.035), V(s * 0.32, 0.8, 0.04)], 0.003, true, 0.002);
+    vessel('arteria_braquial', [V(s * 0.253, 1.13, 0.022), V(s * 0.265, 1.0, 0.012), V(s * 0.29, 0.87, 0.012), V(s * 0.305, 0.8, 0.02)], 0.003, true, 0.002);
+    vessel('arteria_femoral', [V(s * 0.1, 0.48, -0.02), V(s * 0.115, 0.3, 0.02), V(s * 0.11, 0.1, 0.03), V(s * 0.105, 0.04, 0.09)], 0.0035, true, 0.002);
+    vessel('arteria_femoral', [V(s * 0.1, 0.48, -0.02), V(s * 0.09, 0.3, -0.03), V(s * 0.085, 0.09, -0.02), V(s * 0.09, 0.03, 0.03)], 0.0035, true, 0.002);
+    vessel('carotida', [V(s * 0.03, 1.53, 0.022), V(s * 0.05, 1.56, 0.05), V(s * 0.06, 1.6, 0.06), V(s * 0.07, 1.66, 0.05), V(s * 0.06, 1.72, 0.03)], 0.0025, true, 0.0015);
+    vessel('carotida', [V(s * 0.03, 1.6, 0.0), V(s * 0.03, 1.63, 0.03), V(s * 0.05, 1.67, 0.05), V(s * 0.04, 1.72, 0.03)], 0.0025, true, 0.0015);
+    vessel('vena_safena', [V(s * 0.072, 0.04, 0.065), V(s * 0.068, 0.2, 0.03), V(s * 0.062, 0.45, 0.012), V(s * 0.06, 0.65, 0.035), V(s * 0.065, 0.86, 0.045), V(s * 0.075, 0.89, 0.025)], 0.0028, false);
+  });
+
   // Partículas de flujo sanguíneo
   const flow = buildFlow(flowPaths);
   systems.circulatorio.add(flow.object);
@@ -336,6 +367,7 @@ export function buildModel() {
   // ================= RESPIRATORIO =================
   const RESP = '#e9a3ad';
   const CART = '#e7d9d2';
+  add('respiratorio', 'faringe', tubeVar([V(0, 1.61, 0.045), V(0, 1.58, 0.03), V(0, 1.545, 0.018), V(0, 1.51, 0.012)], 40, (t) => 0.013 - 0.004 * t), '#d98b86', { tipo: 'organo' });
   add('respiratorio', 'laringe', at(deform((x, y, z) => [x * 0.021 * (z > 0 ? 1 - 0.25 * z : 1), y * 0.024, z * 0.019 * (z > 0 ? 1 + 0.3 * (1 - Math.abs(x)) : 1)]), V(0, 1.485, 0.035)), CART, { tipo: 'organo', clearcoat: 0.6 });
   add('respiratorio', 'traquea', tubeVar([V(0, 1.465, 0.035), V(0, 1.4, 0.03), V(0, 1.335, 0.02)], 120,
     (t) => 0.011 * (1 + 0.12 * Math.max(0, Math.sin(t * Math.PI * 2 * 14)))), CART, { tipo: 'organo', clearcoat: 0.6 });
@@ -398,6 +430,12 @@ export function buildModel() {
   // Colon con haustras (abultamientos)
   add('digestivo', 'intestino_grueso', tubeVar(largePts, 320, (t) => (t > 0.85 ? 0.014 : 0.018) * (1 + 0.16 * Math.pow(Math.abs(Math.sin(t * Math.PI * 34)), 0.6))), '#c4826a', OR);
 
+  sides((s) => {
+    add('digestivo', 'glandulas_salivales', at(deform((x, y, z) => [x * 0.011, y * 0.022 * (y < 0 ? 0.8 : 1), z * 0.014]), V(s * 0.066, 1.565, 0.0)), '#e2b39a', { tipo: 'pulmon', clearcoat: 0.4 });
+    add('digestivo', 'glandulas_salivales', at(ellipsoid(0.011, 0.008, 0.011), V(s * 0.035, 1.51, 0.04)), '#e2b39a', { tipo: 'pulmon', clearcoat: 0.4 });
+  });
+  add('digestivo', 'apendice', tubeVar([V(-0.085, 0.905, 0.04), V(-0.078, 0.885, 0.048), V(-0.066, 0.875, 0.042), V(-0.06, 0.87, 0.03)], 30, (t) => 0.0035 * (1 - 0.3 * t)), '#c4826a', OR);
+
   // Recorrido del bolo alimenticio (para la simulación de digestión)
   const digestStages = [
     { id: 'esofago',           nombre: 'Boca, faringe y esófago', tiempo: '≈ 10 segundos', pts: [V(0, 1.56, 0.07), V(0, 1.53, 0.01), V(0, 1.5, 0.008), V(0, 1.4, -0.012), V(0.004, 1.25, -0.027), V(0.02, 1.15, -0.006)] },
@@ -431,6 +469,7 @@ export function buildModel() {
     }), V(s * 0.062, s < 0 ? 1.04 : 1.055, -0.055), [0, 0, s * -0.2]), '#7d2f25', { tipo: 'organo', roughness: 0.35, clearcoat: 0.7 });
     add('urinario', 'ureteres', tube([V(s * 0.05, 1.03, -0.045), V(s * 0.045, 0.95, -0.03), V(s * 0.03, 0.9, 0.02), V(s * 0.015, 0.885, 0.045)], 0.0035), '#d4a373', OR);
   });
+  add('urinario', 'uretra', tubeVar([V(0, 0.855, 0.055), V(0, 0.835, 0.06), V(0, 0.81, 0.062)], 20, () => 0.003), '#d4a373', OR);
   add('urinario', 'vejiga', at(deform((x, y, z) => [x * 0.036, y * (y > 0 ? 0.026 : 0.032), z * 0.03]), V(0, 0.88, 0.055)), '#d4a373', OR);
 
   // ================= NERVIOSO =================
@@ -464,6 +503,26 @@ export function buildModel() {
     add('nervioso', 'nervio_ciatico', tube([V(0, 1.0, -0.075), V(s * 0.05, 0.93, -0.075), V(s * 0.09, 0.86, -0.055), V(s * 0.095, 0.6, -0.045),
                                            V(s * 0.095, 0.5, -0.038), V(s * 0.1, 0.3, -0.034), V(s * 0.1, 0.08, -0.022), V(s * 0.1, 0.03, 0.06)], 0.0038), '#f0d070', NE);
   });
+
+  add('nervioso', 'tronco_encefalico', tubeVar([V(0, 1.645, -0.015), V(0, 1.615, -0.025), V(0, 1.585, -0.04), V(0, 1.56, -0.055)], 40,
+    (t) => 0.013 - 0.006 * t + 0.003 * Math.exp(-(((t - 0.4) / 0.12) ** 2))), '#e0b0a8', { tipo: 'cerebro' });
+  sides((s) => {
+    add('nervioso', 'nervio_femoral', tube([V(s * 0.03, 1.0, -0.06), V(s * 0.06, 0.95, -0.01), V(s * 0.08, 0.89, 0.045), V(s * 0.095, 0.78, 0.055), V(s * 0.1, 0.62, 0.05)], 0.0028), '#f0d070', NE);
+    // ramas: nervios de la mano y del pie, nervio tibial y peroneo
+    add('nervioso', 'nervio_braquial', tube([V(s * 0.236, 1.2, 0.01), V(s * 0.262, 1.05, 0.0), V(s * 0.285, 0.9, -0.005), V(s * 0.3, 0.8, 0.01)], 0.0022), '#f0d070', NE);
+    add('nervioso', 'nervio_ciatico', tube([V(s * 0.095, 0.5, -0.038), V(s * 0.12, 0.42, -0.01), V(s * 0.115, 0.25, 0.025), V(s * 0.105, 0.05, 0.07)], 0.0025), '#f0d070', NE);
+  });
+  for (let k = 0; k < 5; k++) {
+    sides((s) => add('nervioso', 'medula_espinal', tube([V(0, 1.06 - k * 0.012, spineZ(1.06) - 0.02), V(s * 0.02, 1.0 - k * 0.02, -0.08), V(s * (0.03 + k * 0.004), 0.94 - k * 0.012, -0.08)], 0.0018), '#f0d070', NE));
+  }
+
+  // ================= ENDOCRINO =================
+  const EN = { tipo: 'organo', clearcoat: 0.6 };
+  add('endocrino', 'hipofisis', ball(V(0, 1.618, 0.018), 0.0055), '#9b7fd1', EN);
+  sides((s) => add('endocrino', 'tiroides', at(deform((x, y, z) => [x * 0.008, y * 0.017 * (y > 0 ? 1 - 0.3 * y : 1), z * 0.008]), V(s * 0.014, 1.458, 0.043), [0, 0, s * -0.15]), '#a3485e', EN));
+  add('endocrino', 'tiroides', at(new THREE.CylinderGeometry(0.004, 0.004, 0.02, 10), V(0, 1.452, 0.048), [0, 0, Math.PI / 2]), '#a3485e', EN);
+  add('endocrino', 'timo', at(deform((x, y, z) => [x * 0.022 * (1 - 0.3 * y), y * 0.03, z * 0.009]), V(0, 1.37, 0.082)), '#d8a7a0', { tipo: 'pulmon', clearcoat: 0.4 });
+  sides((s) => add('endocrino', 'suprarrenales', at(deform((x, y, z) => [x * 0.014 * (1 - 0.5 * Math.max(0, y)), y * 0.012, z * 0.008]), V(s * 0.058, s < 0 ? 1.087 : 1.102, -0.055), [0, 0, s * 0.3]), '#d4a24c', EN));
 
   return { root, systems, registry, anim: { heartGroup, lungs, diaphragm, flow, digest } };
 }

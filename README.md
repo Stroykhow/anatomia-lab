@@ -8,7 +8,7 @@ Plataforma web interactiva para explorar los sistemas del cuerpo humano en 3D, s
 
 | Módulo | Qué hace |
 |---|---|
-| **Explorar** | Modelo 3D con 7 sistemas (óseo, muscular, circulatorio, respiratorio, digestivo, urinario y nervioso) y 63 estructuras. Cada sistema se puede activar o desactivar, hay buscador y control de opacidad de la piel. Al tocar un órgano se muestran su función y un dato curioso. También permite aislarlo y escuchar la descripción. |
+| **Explorar** | Modelo 3D con 8 sistemas (óseo, muscular, circulatorio, respiratorio, digestivo, urinario, nervioso y endocrino) y 87 estructuras. Cada sistema se puede activar o desactivar, hay buscador y control de opacidad de la piel. Al tocar un órgano se muestran su función y un dato curioso. También permite aislarlo y escuchar la descripción. |
 | **Simular** | Ciclo cardíaco (FC y VS → gasto cardíaco, sístole/diástole y flujo de sangre en arterias y venas), ventilación (FR y VC → volumen minuto, pulmones y diafragma en movimiento) y recorrido del alimento por el tubo digestivo. Incluye los modos sueño, reposo y ejercicio. |
 | **Evaluar** | 🎯 *Localiza la estructura*: el usuario toca el órgano en el modelo 3D. 📝 *Selección múltiple*: preguntas generadas a partir de los datos y un banco adicional. Se puede filtrar por sistema y se registran puntaje, tiempo y detalle. |
 | **Mi progreso** | Historial de intentos, porcentaje de acierto y ranking del curso. |

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Laboratorio Virtual de Anatomía</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/estilos.css">
   <script type="importmap">
     {
@@ -17,7 +19,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">✚</span>
+      <span class="brand-mark">A</span>
       <div><strong>AnatomíaLab</strong><small>Laboratorio virtual de anatomía humana</small></div>
     </div>
     <nav class="tabs" id="tabs">
@@ -27,7 +29,7 @@
       <button data-modo="progreso">Mi progreso</button>
     </nav>
     <div class="top-actions">
-      <button id="btn-ar" class="btn btn-accent" title="Ver en realidad aumentada">📱 Ver en RA</button>
+      <button id="btn-ar" class="btn btn-accent" title="Ver en realidad aumentada">Ver en RA</button>
       <button id="btn-user" class="btn btn-ghost">Iniciar sesión</button>
     </div>
   </header>
@@ -54,7 +56,7 @@
     <aside class="panel right" id="panel-right">
       <section data-panel="explorar">
         <div id="info-empty" class="empty">
-          <div class="empty-icon">👆</div>
+          <div class="empty-icon">+</div>
           <p><b>Toca un órgano</b> para ver su nombre, su función y un dato curioso.</p>
           <p class="muted">Arrastra para rotar · rueda o pellizco para acercar · clic derecho para desplazar.</p>
         </div>
@@ -65,20 +67,20 @@
           <div class="fact"><b>¿Sabías que…?</b><p id="info-dato"></p></div>
           <div class="btn-row">
             <button id="btn-aislar" class="btn">Aislar</button>
-            <button id="btn-leer" class="btn">🔊 Escuchar</button>
-            <button id="btn-ar-organo" class="btn">📱 RA</button>
+            <button id="btn-leer" class="btn">Escuchar</button>
+            <button id="btn-ar-organo" class="btn">Ver en RA</button>
           </div>
         </div>
       </section>
 
       <section data-panel="simular" hidden>
         <div class="presets">
-          <button class="btn" data-preset="sueno">😴 Sueño</button>
-          <button class="btn" data-preset="reposo">🧘 Reposo</button>
-          <button class="btn" data-preset="ejercicio">🏃 Ejercicio</button>
+          <button class="btn" data-preset="sueno">Sueño</button>
+          <button class="btn" data-preset="reposo">Reposo</button>
+          <button class="btn" data-preset="ejercicio">Ejercicio</button>
         </div>
         <div class="card">
-          <h4>❤️ Ciclo cardíaco</h4>
+          <h4>Ciclo cardíaco</h4>
           <label>Frecuencia cardíaca: <b id="v-bpm">72</b> lpm
             <input type="range" id="s-bpm" min="40" max="190" value="72"></label>
           <label>Volumen sistólico: <b id="v-vs">70</b> mL
@@ -90,7 +92,7 @@
           <p class="muted small">GC = FC × VS. Las partículas rojas (arterias) y azules (venas) aceleran con el pulso.</p>
         </div>
         <div class="card">
-          <h4>🫁 Ventilación</h4>
+          <h4>Ventilación</h4>
           <label>Frecuencia respiratoria: <b id="v-fr">14</b> rpm
             <input type="range" id="s-fr" min="6" max="40" value="14"></label>
           <label>Volumen corriente: <b id="v-vt">0,50</b> L
@@ -102,8 +104,8 @@
           <p class="muted small">VM = FR × VC. Observa cómo baja el diafragma en la inspiración.</p>
         </div>
         <div class="card">
-          <h4>🍽️ Recorrido del alimento</h4>
-          <div class="btn-row"><button id="btn-digest" class="btn btn-accent">▶ Iniciar</button></div>
+          <h4>Recorrido del alimento</h4>
+          <div class="btn-row"><button id="btn-digest" class="btn btn-accent">Iniciar</button></div>
           <div class="readout one">
             <div><small>Etapa</small><b id="r-etapa">—</b></div>
             <div><small>Tiempo real aprox.</small><b id="r-tiempo">—</b></div>
@@ -117,8 +119,8 @@
           <h3>Evaluación</h3>
           <label>Modo
             <select id="q-modo">
-              <option value="localizar">🎯 Localiza la estructura en 3D</option>
-              <option value="preguntas">📝 Preguntas de selección múltiple</option>
+              <option value="localizar">Localiza la estructura en 3D</option>
+              <option value="preguntas">Preguntas de selección múltiple</option>
             </select></label>
           <label>Sistema
             <select id="q-sistema"><option value="todos">Todos</option></select></label>
@@ -153,7 +155,7 @@
       </section>
     </aside>
 
-    <button id="btn-toggle-left" class="fab">☰ Sistemas</button>
+    <button id="btn-toggle-left" class="fab">Sistemas</button>
     <div id="toast" class="toast" hidden></div>
   </main>
 
@@ -187,7 +189,7 @@
     </ol>
     <p class="small muted">Dirección actual: <code id="ar-url"></code></p>
     <div class="btn-row">
-      <button class="btn" id="btn-glb">⬇ Descargar modelo .glb</button>
+      <button class="btn" id="btn-glb">Descargar modelo .glb</button>
       <button class="btn btn-ghost" id="btn-close-ar">Cerrar</button>
     </div>
   </dialog>

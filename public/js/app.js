@@ -57,10 +57,10 @@ const fill = new THREE.DirectionalLight(0xffe2d0, 0.5); fill.position.set(-1.5, 
 
 const floor = new THREE.Group();
 floor.add(new THREE.Mesh(new THREE.CircleGeometry(0.6, 64).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0x2ec4b6, transparent: true, opacity: 0.06 })));
+  new THREE.MeshBasicMaterial({ color: 0x0e7c86, transparent: true, opacity: 0.04 })));
 floor.add(new THREE.Mesh(new THREE.RingGeometry(0.58, 0.6, 64).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0x2ec4b6, transparent: true, opacity: 0.35 })));
-const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 64).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.35 }));
+  new THREE.MeshBasicMaterial({ color: 0x0e7c86, transparent: true, opacity: 0.25 })));
+const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 64).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.18 }));
 sombra.receiveShadow = true;
 sombra.position.y = 0.001;
 floor.add(sombra);
@@ -75,7 +75,7 @@ const { registry } = M;
 // =====================================================================
 const state = {
   modo: 'explorar',
-  visibles: { piel: true, oseo: true, muscular: false, circulatorio: true, respiratorio: true, digestivo: true, urinario: true, nervioso: true },
+  visibles: { piel: true, oseo: true, muscular: false, circulatorio: true, respiratorio: true, digestivo: true, urinario: true, nervioso: true, endocrino: true },
   seleccion: null,
   aislado: false,
   tween: null,
@@ -102,7 +102,7 @@ function buildSystemList() {
     const el = document.createElement('div');
     el.className = 'sys';
     el.dataset.sys = k;
-    el.innerHTML = `<span class="dot" style="background:${s.color}"></span><span class="name">${s.icono} ${s.nombre}</span><span class="count">${n}</span>`;
+    el.innerHTML = `<span class="dot" style="background:${s.color}"></span><span class="name">${s.nombre}</span><span class="count">${n}</span>`;
     el.title = s.desc;
     el.onclick = () => { state.visibles[k] = !state.visibles[k]; applyVisibility(); };
     list.appendChild(el);
@@ -188,8 +188,8 @@ function select(id, { focus = false } = {}) {
   const e = ESTRUCTURAS[id], s = SISTEMAS[e.sistema];
   $('#info-empty').hidden = true; $('#info').hidden = false;
   const badge = $('#info-sistema');
-  badge.textContent = `${s.icono} Sistema ${s.nombre.toLowerCase()}`;
-  badge.style.background = s.color;
+  badge.innerHTML = `<span class="dot" style="width:8px;height:8px;border-radius:50%;background:${s.color}"></span>Sistema ${s.nombre.toLowerCase()}`;
+  badge.style.background = `${s.color}2b`;
   $('#info-nombre').textContent = e.nombre;
   $('#info-funcion').textContent = e.funcion;
   $('#info-dato').textContent = e.dato;
@@ -319,7 +319,7 @@ $('#btn-digest').onclick = () => {
   s.digest = !s.digest;
   if (s.digest && s.digestT >= 1) s.digestT = 0;
   state.visibles.digestivo = true; applyVisibility();
-  $('#btn-digest').textContent = s.digest ? '⏸ Pausar' : '▶ Continuar';
+  $('#btn-digest').textContent = s.digest ? 'Pausar' : 'Continuar';
 };
 
 let lastFase = '', lastResp = '';
@@ -365,7 +365,7 @@ function stepSimulations(dt) {
       d.bolus.visible = false;
       $('#r-etapa').textContent = 'Eliminación (recto)';
       $('#r-tiempo').textContent = 'Total: 1 a 3 días';
-      $('#btn-digest').textContent = '↺ Repetir';
+      $('#btn-digest').textContent = 'Repetir';
     }
   }
   if (state.modo === 'simular') {
@@ -389,7 +389,7 @@ function showQuizSetup() {
 function buildQuestions(modo, sistema) {
   const all = Object.entries(ESTRUCTURAS);
   if (modo === 'localizar') {
-    const pool = all.filter(([, e]) => (sistema === 'todos' ? e.sistema !== 'muscular' : e.sistema === sistema)).map(([id]) => id);
+    const pool = all.filter(([id, e]) => (sistema === 'todos' ? e.sistema !== 'muscular' && id !== 'hipofisis' : e.sistema === sistema)).map(([id]) => id);
     return shuffle(pool).slice(0, 10).map((id) => ({ tipo: 'localizar', id, texto: `Toca en el modelo: ${ESTRUCTURAS[id].nombre}` }));
   }
   const pool = all.filter(([, e]) => sistema === 'todos' || e.sistema === sistema);
@@ -428,7 +428,7 @@ function showQuestion() {
   const Q = state.quiz, p = Q.preguntas[Q.i];
   Q.respondida = false;
   $('#q-num').textContent = `Pregunta ${Q.i + 1} de ${Q.preguntas.length}`;
-  $('#q-score').textContent = `✔ ${Q.puntaje}`;
+  $('#q-score').textContent = `${Q.puntaje} correctas`;
   $('#q-prog').style.width = `${(Q.i / Q.preguntas.length) * 100}%`;
   $('#q-text').textContent = p.texto;
   $('#q-feedback').textContent = ''; $('#q-feedback').className = 'feedback';
@@ -450,7 +450,7 @@ function registrar(correcta, extra = {}) {
   Q.respondida = true;
   if (correcta) Q.puntaje++;
   Q.detalle.push({ pregunta: p.texto, correcta, ...extra });
-  $('#q-score').textContent = `✔ ${Q.puntaje}`;
+  $('#q-score').textContent = `${Q.puntaje} correctas`;
   $('#btn-q-next').hidden = false; $('#btn-q-skip').hidden = true;
   $('#btn-q-next').textContent = Q.i + 1 < Q.preguntas.length ? 'Siguiente →' : 'Ver resultado';
 }
@@ -513,7 +513,7 @@ async function finishQuiz() {
   if (api.online && !api.usuario) { saved.textContent = 'Inicia sesión para guardar tus resultados.'; return; }
   try {
     await api.guardarResultado({ modo: Q.modo, sistema: Q.sistema, puntaje: Q.puntaje, total, duracion_s, detalle: Q.detalle });
-    saved.textContent = api.online ? '✔ Resultado guardado en el servidor.' : '✔ Resultado guardado en este navegador (modo demo).';
+    saved.textContent = api.online ? 'Resultado guardado en el servidor.' : 'Resultado guardado en este navegador (modo demo).';
   } catch (e) { saved.textContent = `No se pudo guardar: ${e.message}`; }
 }
 
@@ -534,7 +534,7 @@ $('#btn-q-again').onclick = () => { $('#quiz-end').hidden = true; showQuizSetup(
 async function renderProgreso() {
   const u = api.usuario;
   $('#prog-user').innerHTML = u
-    ? `<p>👤 <b>${escapeHtml(u.nombre)}</b> <span class="muted">(${escapeHtml(u.usuario)})</span></p><button class="btn" id="btn-logout">Cerrar sesión</button>`
+    ? `<p><b>${escapeHtml(u.nombre)}</b> <span class="muted">(${escapeHtml(u.usuario)})</span></p><button class="btn" id="btn-logout">Cerrar sesión</button>`
     : `<p class="muted">${api.online ? 'No has iniciado sesión.' : 'Modo demo sin servidor.'}</p><button class="btn btn-accent" id="btn-login2">Iniciar sesión</button>`;
   $('#btn-logout')?.addEventListener('click', async () => { await api.logout(); updateUserButton(); renderProgreso(); });
   $('#btn-login2')?.addEventListener('click', () => openUserDialog());
@@ -544,7 +544,7 @@ async function renderProgreso() {
   tb.innerHTML = rows.length ? '' : '<tr><td colspan="4" class="muted">Aún no hay intentos. Ve a «Evaluar».</td></tr>';
   rows.forEach((r) => {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r.fecha.slice(5, 16)}</td><td>${r.modo === 'localizar' ? '🎯' : '📝'}</td>
+    tr.innerHTML = `<td>${r.fecha.slice(5, 16)}</td><td>${r.modo === 'localizar' ? 'Localizar' : 'Preguntas'}</td>
       <td>${SISTEMAS[r.sistema]?.nombre || 'Todos'}</td><td><b>${r.puntaje}/${r.total}</b></td>`;
     tb.appendChild(tr);
   });
@@ -577,7 +577,7 @@ function syncUserDialog() {
   $('#btn-switch-user').textContent = registroMode ? 'Ya tengo cuenta' : 'Crear cuenta';
 }
 function updateUserButton() {
-  $('#btn-user').textContent = api.usuario ? `👤 ${api.usuario.nombre.split(' ')[0]}` : 'Iniciar sesión';
+  $('#btn-user').textContent = api.usuario ? api.usuario.nombre.split(' ')[0] : 'Iniciar sesión';
 }
 $('#btn-user').onclick = () => (api.usuario ? setModo('progreso') : openUserDialog());
 $('#btn-switch-user').onclick = () => { registroMode = !registroMode; syncUserDialog(); };
