@@ -8,7 +8,7 @@ Plataforma web interactiva para explorar los sistemas del cuerpo humano en 3D, s
 
 | Módulo | Qué hace |
 |---|---|
-| **Explorar** | Modelo 3D con 7 sistemas (óseo, muscular, circulatorio, respiratorio, digestivo, urinario y nervioso) y 58 estructuras. Cada sistema se puede activar o desactivar, hay buscador y control de opacidad de la piel. Al tocar un órgano se muestran su función y un dato curioso. También permite aislarlo y escuchar la descripción. |
+| **Explorar** | Modelo 3D con 7 sistemas (óseo, muscular, circulatorio, respiratorio, digestivo, urinario y nervioso) y 63 estructuras. Cada sistema se puede activar o desactivar, hay buscador y control de opacidad de la piel. Al tocar un órgano se muestran su función y un dato curioso. También permite aislarlo y escuchar la descripción. |
 | **Simular** | Ciclo cardíaco (FC y VS → gasto cardíaco, sístole/diástole y flujo de sangre en arterias y venas), ventilación (FR y VC → volumen minuto, pulmones y diafragma en movimiento) y recorrido del alimento por el tubo digestivo. Incluye los modos sueño, reposo y ejercicio. |
 | **Evaluar** | 🎯 *Localiza la estructura*: el usuario toca el órgano en el modelo 3D. 📝 *Selección múltiple*: preguntas generadas a partir de los datos y un banco adicional. Se puede filtrar por sistema y se registran puntaje, tiempo y detalle. |
 | **Mi progreso** | Historial de intentos, porcentaje de acierto y ranking del curso. |
@@ -82,7 +82,7 @@ Las rutas marcadas con *(token)* requieren el encabezado `Authorization: Bearer 
 
 ## Cómo mejorar el modelo 3D
 
-El modelo actual está construido con primitivas de Three.js: es esquemático, pero liviano y fácil de modificar. Para usar modelos anatómicos reales:
+El modelo actual se genera por código con Three.js (`modelo.js`): formas anatómicas deformadas, materiales físicos (`MeshPhysicalMaterial`) con texturas procedimentales de hueso, músculo y tejido (`texturas.js`), iluminación de estudio con reflejos de entorno y sombras suaves. Es liviano y no depende de archivos externos, pero sigue siendo una representación didáctica. Para usar modelos anatómicos reales:
 
 1. Descargar modelos libres, por ejemplo de [Z-Anatomy](https://www.z-anatomy.com/) o BodyParts3D (revisar la licencia y dar crédito).
 2. En Blender, exportar cada sistema como `.glb` y comprimirlo con Draco, porque los modelos completos son muy pesados para el celular.

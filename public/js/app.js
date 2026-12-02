@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildModel } from './modelo.js';
 import { SISTEMAS, ESTRUCTURAS, PREGUNTAS_EXTRA } from './datos.js';
 import { api } from './api.js';
@@ -20,6 +21,10 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(container.clientWidth, container.clientHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const esCelular = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+renderer.shadowMap.enabled = !esCelular; // sombras suaves solo en computador (rendimiento)
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.xr.enabled = true;
 container.appendChild(renderer.domElement);
 
@@ -33,15 +38,32 @@ controls.enableDamping = true;
 controls.minDistance = 0.2;
 controls.maxDistance = 5;
 
-scene.add(new THREE.HemisphereLight(0xdfefff, 0x1a2233, 1.6));
-const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 3, 2); scene.add(key);
-const rim = new THREE.DirectionalLight(0x88aaff, 0.9); rim.position.set(-2, 1.5, -2); scene.add(rim);
+// Iluminación tipo estudio: entorno para reflejos + luz principal con sombras + contraluz
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.75;
+scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x20283a, 0.55));
+const key = new THREE.DirectionalLight(0xfff4e8, 2.4);
+key.position.set(1.2, 3.2, 2.2);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -0.8, right: 0.8, top: 2, bottom: -0.1, near: 0.5, far: 8 });
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.01;
+key.shadow.radius = 4;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fc2ff, 1.3); rim.position.set(-2, 1.8, -2.2); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xffe2d0, 0.5); fill.position.set(-1.5, 0.8, 2); scene.add(fill);
 
 const floor = new THREE.Group();
 floor.add(new THREE.Mesh(new THREE.CircleGeometry(0.6, 64).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: 0x2ec4b6, transparent: true, opacity: 0.06 })));
 floor.add(new THREE.Mesh(new THREE.RingGeometry(0.58, 0.6, 64).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: 0x2ec4b6, transparent: true, opacity: 0.35 })));
+const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.6, 64).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.35 }));
+sombra.receiveShadow = true;
+sombra.position.y = 0.001;
+floor.add(sombra);
 scene.add(floor);
 
 const M = buildModel();
@@ -66,6 +88,10 @@ const state = {
 // =====================================================================
 function applyVisibility() {
   for (const [k, g] of Object.entries(M.systems)) g.visible = !!state.visibles[k];
+  // El cráneo se vuelve translúcido solo cuando hay encéfalo que mostrar
+  const op = state.visibles.nervioso ? 0.45 : 1;
+  for (const m of mats('craneo')) m.userData.orig = { opacity: op, transparent: op < 1, depthWrite: op >= 1 };
+  if (typeof applyIsolation === 'function') applyIsolation();
   $$('.sys').forEach((el) => el.classList.toggle('off', !state.visibles[el.dataset.sys]));
 }
 
@@ -122,23 +148,25 @@ function buildOrganList(filter = '') {
 // =====================================================================
 // Selección, resaltado, aislamiento y cámara
 // =====================================================================
+const mats = (id) => (registry[id] ? [registry[id].material, ...(registry[id].extras || [])] : []);
 function setEmissive(id, hex, intensity = 0.6) {
-  const m = registry[id]?.material;
-  if (!m) return;
-  if (m.userData.origEm === undefined) { m.userData.origEm = m.emissive.getHex(); m.userData.origEmI = m.emissiveIntensity; }
-  if (hex == null) { m.emissive.setHex(m.userData.origEm); m.emissiveIntensity = m.userData.origEmI; }
-  else { m.emissive.setHex(hex); m.emissiveIntensity = intensity; }
+  for (const m of mats(id)) {
+    if (m.userData.origEm === undefined) { m.userData.origEm = m.emissive.getHex(); m.userData.origEmI = m.emissiveIntensity; }
+    if (hex == null) { m.emissive.setHex(m.userData.origEm); m.emissiveIntensity = m.userData.origEmI; }
+    else { m.emissive.setHex(hex); m.emissiveIntensity = intensity; }
+  }
 }
 
 function applyIsolation() {
-  for (const [id, r] of Object.entries(registry)) {
+  for (const id of Object.keys(registry)) {
     if (id === 'piel') continue;
-    const m = r.material, o = m.userData.orig;
     const fade = state.aislado && state.seleccion && id !== state.seleccion;
-    const want = fade ? { opacity: 0.07, transparent: true, depthWrite: false } : o;
-    if (m.opacity !== want.opacity || m.transparent !== want.transparent) {
-      m.opacity = want.opacity; m.transparent = want.transparent; m.depthWrite = want.depthWrite;
-      m.needsUpdate = true;
+    for (const m of mats(id)) {
+      const want = fade ? { opacity: 0.07, transparent: true, depthWrite: false } : m.userData.orig;
+      if (m.opacity !== want.opacity || m.transparent !== want.transparent || m.depthWrite !== want.depthWrite) {
+        m.opacity = want.opacity; m.transparent = want.transparent; m.depthWrite = want.depthWrite;
+        m.needsUpdate = true;
+      }
     }
   }
   M.anim.flow.object.visible = !state.aislado;
@@ -611,7 +639,8 @@ function buildARModel(soloId) {
   const matCache = new Map();
   const cloneMat = (m) => {
     if (!matCache.has(m)) {
-      const c = new THREE.MeshStandardMaterial({ color: m.color, roughness: m.roughness, metalness: m.metalness, side: m.side });
+      const c = new THREE.MeshStandardMaterial({ color: m.color, roughness: m.roughness, metalness: m.metalness, side: m.side,
+        map: m.map, bumpMap: m.bumpMap, bumpScale: m.bumpScale });
       const o = m.userData.orig;
       if (o.transparent) { c.transparent = true; c.opacity = Math.max(0.45, o.opacity); }
       matCache.set(m, c);
