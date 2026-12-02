@@ -1,0 +1,775 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
+import { buildModel } from './modelo.js';
+import { SISTEMAS, ESTRUCTURAS, PREGUNTAS_EXTRA } from './datos.js';
+import { api } from './api.js';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const fmt = (n, d = 1) => n.toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// =====================================================================
+// Escena
+// =====================================================================
+const container = $('#viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.xr.enabled = true;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.01, 50);
+camera.position.set(0, 1.15, 2.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.98, 0);
+controls.enableDamping = true;
+controls.minDistance = 0.2;
+controls.maxDistance = 5;
+
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x1a2233, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 3, 2); scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 0.9); rim.position.set(-2, 1.5, -2); scene.add(rim);
+
+const floor = new THREE.Group();
+floor.add(new THREE.Mesh(new THREE.CircleGeometry(0.6, 64).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x2ec4b6, transparent: true, opacity: 0.06 })));
+floor.add(new THREE.Mesh(new THREE.RingGeometry(0.58, 0.6, 64).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x2ec4b6, transparent: true, opacity: 0.35 })));
+scene.add(floor);
+
+const M = buildModel();
+scene.add(M.root);
+const { registry } = M;
+
+// =====================================================================
+// Estado
+// =====================================================================
+const state = {
+  modo: 'explorar',
+  visibles: { piel: true, oseo: true, muscular: false, circulatorio: true, respiratorio: true, digestivo: true, urinario: true, nervioso: true },
+  seleccion: null,
+  aislado: false,
+  tween: null,
+  sim: { bpm: 72, vs: 70, fr: 14, vt: 0.5, beat: 0, resp: 0, digest: false, digestT: 0, etapa: -1 },
+  quiz: null
+};
+
+// =====================================================================
+// Visibilidad de sistemas
+// =====================================================================
+function applyVisibility() {
+  for (const [k, g] of Object.entries(M.systems)) g.visible = !!state.visibles[k];
+  $$('.sys').forEach((el) => el.classList.toggle('off', !state.visibles[el.dataset.sys]));
+}
+
+function buildSystemList() {
+  const list = $('#system-list');
+  for (const [k, s] of Object.entries(SISTEMAS)) {
+    const n = Object.values(ESTRUCTURAS).filter((e) => e.sistema === k).length;
+    const el = document.createElement('div');
+    el.className = 'sys';
+    el.dataset.sys = k;
+    el.innerHTML = `<span class="dot" style="background:${s.color}"></span><span class="name">${s.icono} ${s.nombre}</span><span class="count">${n}</span>`;
+    el.title = s.desc;
+    el.onclick = () => { state.visibles[k] = !state.visibles[k]; applyVisibility(); };
+    list.appendChild(el);
+    const opt = document.createElement('option');
+    opt.value = k; opt.textContent = s.nombre;
+    $('#q-sistema').appendChild(opt);
+  }
+  $('#skin-opacity').oninput = (e) => {
+    const v = Number(e.target.value);
+    const m = registry.piel.material;
+    m.opacity = v; m.userData.orig.opacity = v;
+    state.visibles.piel = v > 0;
+    applyVisibility();
+  };
+}
+
+function buildOrganList(filter = '') {
+  const ul = $('#organ-list');
+  ul.innerHTML = '';
+  const f = norm(filter.trim());
+  for (const [k, s] of Object.entries(SISTEMAS)) {
+    const items = Object.entries(ESTRUCTURAS).filter(([, e]) => e.sistema === k && (!f || norm(e.nombre).includes(f)));
+    if (!items.length) continue;
+    const g = document.createElement('li');
+    g.className = 'group'; g.textContent = s.nombre;
+    ul.appendChild(g);
+    for (const [id, e] of items) {
+      const li = document.createElement('li');
+      li.dataset.id = id;
+      li.innerHTML = `<span class="dot" style="background:${s.color}"></span>${e.nombre}`;
+      li.onclick = () => {
+        if (state.quiz?.modo === 'localizar') return toast('Termina la evaluación primero');
+        state.visibles[e.sistema] = true;
+        applyVisibility();
+        select(id, { focus: true });
+        $('#panel-left').classList.remove('open');
+      };
+      ul.appendChild(li);
+    }
+  }
+}
+
+// =====================================================================
+// Selección, resaltado, aislamiento y cámara
+// =====================================================================
+function setEmissive(id, hex, intensity = 0.6) {
+  const m = registry[id]?.material;
+  if (!m) return;
+  if (m.userData.origEm === undefined) { m.userData.origEm = m.emissive.getHex(); m.userData.origEmI = m.emissiveIntensity; }
+  if (hex == null) { m.emissive.setHex(m.userData.origEm); m.emissiveIntensity = m.userData.origEmI; }
+  else { m.emissive.setHex(hex); m.emissiveIntensity = intensity; }
+}
+
+function applyIsolation() {
+  for (const [id, r] of Object.entries(registry)) {
+    if (id === 'piel') continue;
+    const m = r.material, o = m.userData.orig;
+    const fade = state.aislado && state.seleccion && id !== state.seleccion;
+    const want = fade ? { opacity: 0.07, transparent: true, depthWrite: false } : o;
+    if (m.opacity !== want.opacity || m.transparent !== want.transparent) {
+      m.opacity = want.opacity; m.transparent = want.transparent; m.depthWrite = want.depthWrite;
+      m.needsUpdate = true;
+    }
+  }
+  M.anim.flow.object.visible = !state.aislado;
+  $('#btn-aislar').classList.toggle('on', state.aislado);
+  $('#btn-aislar').textContent = state.aislado ? 'Mostrar todo' : 'Aislar';
+}
+
+function select(id, { focus = false } = {}) {
+  if (state.seleccion) setEmissive(state.seleccion, null);
+  state.seleccion = id;
+  $$('#organ-list li').forEach((li) => li.classList.toggle('sel', li.dataset.id === id));
+  if (!id) {
+    state.aislado = false; applyIsolation();
+    $('#info').hidden = true; $('#info-empty').hidden = false;
+    return;
+  }
+  setEmissive(id, 0x2a7fff, 0.55);
+  applyIsolation();
+  const e = ESTRUCTURAS[id], s = SISTEMAS[e.sistema];
+  $('#info-empty').hidden = true; $('#info').hidden = false;
+  const badge = $('#info-sistema');
+  badge.textContent = `${s.icono} Sistema ${s.nombre.toLowerCase()}`;
+  badge.style.background = s.color;
+  $('#info-nombre').textContent = e.nombre;
+  $('#info-funcion').textContent = e.funcion;
+  $('#info-dato').textContent = e.dato;
+  if (state.modo !== 'explorar') setModo('explorar');
+  if (focus) focusOn(id);
+}
+
+function boxOf(id) {
+  M.root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  registry[id].meshes.forEach((m) => box.expandByObject(m));
+  return box;
+}
+
+function focusOn(id) {
+  const box = boxOf(id);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  flyTo(center, THREE.MathUtils.clamp(size * 1.8 + 0.25, 0.4, 2.6));
+}
+
+function flyTo(center, dist) {
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  state.tween = {
+    t: 0, fromT: controls.target.clone(), toT: center.clone(),
+    fromP: camera.position.clone(), toP: center.clone().add(dir.multiplyScalar(dist))
+  };
+}
+
+// =====================================================================
+// Interacción con el puntero
+// =====================================================================
+const raycaster = new THREE.Raycaster();
+raycaster.params.Points.threshold = 0.001;
+const visibleDeep = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+
+function pick(x, y) {
+  const r = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  const hits = raycaster.intersectObject(M.root, true).filter((h) =>
+    h.object.isMesh && h.object.userData.id && !h.object.userData.noPick && h.object.material.opacity > 0.05 && visibleDeep(h.object));
+  if (!hits.length) return null;
+  const solid = hits.find((h) => h.object.material.opacity >= 0.6); // atraviesa capas semitransparentes (cráneo)
+  return (solid || hits[0]).object.userData.id;
+}
+
+let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || renderer.xr.isPresenting) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  if (moved < 6 && performance.now() - down.t < 600) onTap(pick(e.clientX, e.clientY));
+  down = null;
+});
+
+const tooltip = $('#tooltip');
+let hoverQueued = null;
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  hoverQueued = { x: e.clientX, y: e.clientY };
+});
+renderer.domElement.addEventListener('pointerleave', () => { tooltip.hidden = true; hoverQueued = null; });
+
+function updateHover() {
+  if (!hoverQueued) return;
+  const { x, y } = hoverQueued; hoverQueued = null;
+  const id = state.quiz?.modo === 'localizar' ? null : pick(x, y);
+  renderer.domElement.style.cursor = id || state.quiz?.modo === 'localizar' ? 'pointer' : 'grab';
+  if (!id) { tooltip.hidden = true; return; }
+  tooltip.textContent = ESTRUCTURAS[id]?.nombre || id;
+  tooltip.style.left = x + 'px'; tooltip.style.top = y + 'px';
+  tooltip.hidden = false;
+}
+
+function onTap(id) {
+  if (state.quiz?.modo === 'localizar' && !state.quiz.respondida) return quizLocate(id);
+  if (state.quiz) return;
+  if (state.modo === 'simular') { if (id) toast(ESTRUCTURAS[id]?.nombre || id); return; }
+  select(id);
+}
+
+// =====================================================================
+// Modos (pestañas)
+// =====================================================================
+function setModo(modo) {
+  if (state.quiz && modo !== 'evaluar') endQuiz(true);
+  state.modo = modo;
+  $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.modo === modo));
+  $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== modo; });
+  if (modo === 'simular') {
+    Object.assign(state.visibles, { circulatorio: true, respiratorio: true, digestivo: true, muscular: false });
+    applyVisibility();
+    if (state.aislado) { state.aislado = false; applyIsolation(); }
+    flyTo(new THREE.Vector3(0, 1.17, 0), 1.25);
+  }
+  if (modo === 'evaluar') showQuizSetup();
+  if (modo === 'progreso') renderProgreso();
+}
+$$('#tabs button').forEach((b) => { b.onclick = () => setModo(b.dataset.modo); });
+
+// =====================================================================
+// Simulaciones
+// =====================================================================
+const sliders = { bpm: '#s-bpm', vs: '#s-vs', fr: '#s-fr', vt: '#s-vt' };
+function updateSimLabels() {
+  const s = state.sim;
+  $('#v-bpm').textContent = s.bpm;
+  $('#v-vs').textContent = s.vs;
+  $('#v-fr').textContent = s.fr;
+  $('#v-vt').textContent = fmt(s.vt, 2);
+  $('#r-gc').textContent = `${fmt((s.bpm * s.vs) / 1000)} L/min`;
+  $('#r-vm').textContent = `${fmt(s.fr * s.vt)} L/min`;
+}
+for (const [k, sel] of Object.entries(sliders)) {
+  $(sel).oninput = (e) => { state.sim[k] = Number(e.target.value); updateSimLabels(); };
+}
+const PRESETS = { sueno: { bpm: 55, vs: 65, fr: 10, vt: 0.45 }, reposo: { bpm: 72, vs: 70, fr: 14, vt: 0.5 }, ejercicio: { bpm: 160, vs: 110, fr: 32, vt: 1.6 } };
+$$('[data-preset]').forEach((b) => {
+  b.onclick = () => {
+    Object.assign(state.sim, PRESETS[b.dataset.preset]);
+    for (const [k, sel] of Object.entries(sliders)) $(sel).value = state.sim[k];
+    updateSimLabels();
+  };
+});
+$('#btn-digest').onclick = () => {
+  const s = state.sim;
+  s.digest = !s.digest;
+  if (s.digest && s.digestT >= 1) s.digestT = 0;
+  state.visibles.digestivo = true; applyVisibility();
+  $('#btn-digest').textContent = s.digest ? '⏸ Pausar' : '▶ Continuar';
+};
+
+let lastFase = '', lastResp = '';
+function stepSimulations(dt) {
+  const s = state.sim, A = M.anim;
+  // Corazón
+  s.beat = (s.beat + dt * s.bpm / 60) % 1;
+  const sist = s.beat < 0.35 ? Math.sin((s.beat / 0.35) * Math.PI) : 0;
+  const auric = s.beat > 0.85 ? Math.sin(((s.beat - 0.85) / 0.15) * Math.PI) : 0;
+  A.heartGroup.scale.setScalar(1 - 0.09 * sist - 0.025 * auric);
+  if (M.systems.circulatorio.visible && A.flow.object.visible) {
+    A.flow.update(dt, 0.12 * (s.bpm / 72) * (s.vs / 70) * (0.55 + 0.9 * sist));
+  }
+  // Respiración (40 % inspiración, 60 % espiración)
+  s.resp = (s.resp + dt * s.fr / 60) % 1;
+  const q = s.resp;
+  const vol = q < 0.4 ? 0.5 - 0.5 * Math.cos(Math.PI * q / 0.4) : 0.5 + 0.5 * Math.cos(Math.PI * (q - 0.4) / 0.6);
+  const amp = Math.min(1.8, s.vt / 0.5);
+  A.lungs.forEach((l) => l.scale.set(1 + 0.08 * amp * vol, 1 + 0.11 * amp * vol, 1 + 0.08 * amp * vol));
+  A.diaphragm.position.y = 1.12 - 0.02 * amp * vol;
+  A.diaphragm.scale.y = 1 - 0.3 * Math.min(1, amp) * vol;
+  // Digestión
+  const d = A.digest;
+  if (s.digest) {
+    s.digestT = Math.min(1, s.digestT + dt / 24);
+    d.bolus.visible = true;
+    d.curve.getPointAt(s.digestT, d.bolus.position);
+    const etapa = d.stageEnds.findIndex((e) => s.digestT <= e + 1e-6);
+    if (etapa !== s.etapa) {
+      if (s.etapa >= 0) setEmissive(d.stages[s.etapa].id, null);
+      s.etapa = etapa;
+      if (etapa >= 0) {
+        setEmissive(d.stages[etapa].id, 0xff8c1a, 0.5);
+        $('#r-etapa').textContent = d.stages[etapa].nombre;
+        $('#r-tiempo').textContent = d.stages[etapa].tiempo;
+      }
+    }
+    $('#p-digest').style.width = `${s.digestT * 100}%`;
+    if (s.digestT >= 1) {
+      s.digest = false;
+      if (s.etapa >= 0) setEmissive(d.stages[s.etapa].id, null);
+      s.etapa = -1;
+      d.bolus.visible = false;
+      $('#r-etapa').textContent = 'Eliminación (recto)';
+      $('#r-tiempo').textContent = 'Total: 1 a 3 días';
+      $('#btn-digest').textContent = '↺ Repetir';
+    }
+  }
+  if (state.modo === 'simular') {
+    const fase = sist > 0 ? 'Sístole' : 'Diástole';
+    if (fase !== lastFase) { $('#r-fase').textContent = fase; lastFase = fase; }
+    const resp = q < 0.4 ? 'Inspiración' : 'Espiración';
+    if (resp !== lastResp) { $('#r-resp').textContent = resp; lastResp = resp; }
+  }
+}
+
+// =====================================================================
+// Evaluaciones
+// =====================================================================
+function showQuizSetup() {
+  if (state.quiz) return;
+  $('#quiz-setup').hidden = false; $('#quiz-run').hidden = true; $('#quiz-end').hidden = true;
+  $('#quiz-login-hint').textContent = api.usuario ? `Los resultados se guardarán como ${api.usuario.nombre}.`
+    : api.online ? 'Inicia sesión para que tus resultados queden registrados.' : 'Modo demo: los resultados se guardan en este navegador.';
+}
+
+function buildQuestions(modo, sistema) {
+  const all = Object.entries(ESTRUCTURAS);
+  if (modo === 'localizar') {
+    const pool = all.filter(([, e]) => (sistema === 'todos' ? e.sistema !== 'muscular' : e.sistema === sistema)).map(([id]) => id);
+    return shuffle(pool).slice(0, 10).map((id) => ({ tipo: 'localizar', id, texto: `Toca en el modelo: ${ESTRUCTURAS[id].nombre}` }));
+  }
+  const pool = all.filter(([, e]) => sistema === 'todos' || e.sistema === sistema);
+  const gen = pool.map(([id, e]) => {
+    let otros = pool.filter(([o]) => o !== id);
+    if (otros.length < 3) otros = all.filter(([o]) => o !== id);
+    const opciones = shuffle([e.nombre, ...shuffle(otros.map(([, x]) => x.nombre)).slice(0, 3)]);
+    return { tipo: 'opcion', id, texto: `¿Qué estructura cumple esta función? «${e.corta}»`, opciones, correcta: opciones.indexOf(e.nombre) };
+  });
+  const extra = PREGUNTAS_EXTRA.filter((p) => sistema === 'todos' || p.sistema === sistema).map((p) => {
+    const opciones = shuffle([...p.o]);
+    return { tipo: 'opcion', texto: p.p, opciones, correcta: opciones.indexOf(p.o[p.r]) };
+  });
+  return shuffle([...shuffle(gen).slice(0, 7), ...extra]).slice(0, 10);
+}
+
+function startQuiz() {
+  const modo = $('#q-modo').value, sistema = $('#q-sistema').value;
+  const preguntas = buildQuestions(modo, sistema);
+  if (!preguntas.length) return toast('No hay preguntas para ese sistema');
+  select(null);
+  if (modo === 'localizar') {
+    for (const k of Object.keys(state.visibles)) {
+      state.visibles[k] = k === 'piel' ? state.visibles.piel : sistema === 'todos' ? k !== 'muscular' : k === sistema;
+    }
+    applyVisibility();
+    flyTo(new THREE.Vector3(0, 0.95, 0), 2.6);
+  }
+  state.quiz = { modo, sistema, preguntas, i: 0, puntaje: 0, inicio: performance.now(), detalle: [], respondida: false };
+  $('#quiz-setup').hidden = true; $('#quiz-end').hidden = true; $('#quiz-run').hidden = false;
+  tooltip.hidden = true;
+  showQuestion();
+}
+
+function showQuestion() {
+  const Q = state.quiz, p = Q.preguntas[Q.i];
+  Q.respondida = false;
+  $('#q-num').textContent = `Pregunta ${Q.i + 1} de ${Q.preguntas.length}`;
+  $('#q-score').textContent = `✔ ${Q.puntaje}`;
+  $('#q-prog').style.width = `${(Q.i / Q.preguntas.length) * 100}%`;
+  $('#q-text').textContent = p.texto;
+  $('#q-feedback').textContent = ''; $('#q-feedback').className = 'feedback';
+  $('#btn-q-next').hidden = true; $('#btn-q-skip').hidden = false;
+  const box = $('#q-options');
+  box.innerHTML = '';
+  if (p.tipo === 'opcion') {
+    p.opciones.forEach((o, idx) => {
+      const b = document.createElement('button');
+      b.textContent = o;
+      b.onclick = () => answerOption(idx);
+      box.appendChild(b);
+    });
+  }
+}
+
+function registrar(correcta, extra = {}) {
+  const Q = state.quiz, p = Q.preguntas[Q.i];
+  Q.respondida = true;
+  if (correcta) Q.puntaje++;
+  Q.detalle.push({ pregunta: p.texto, correcta, ...extra });
+  $('#q-score').textContent = `✔ ${Q.puntaje}`;
+  $('#btn-q-next').hidden = false; $('#btn-q-skip').hidden = true;
+  $('#btn-q-next').textContent = Q.i + 1 < Q.preguntas.length ? 'Siguiente →' : 'Ver resultado';
+}
+
+function answerOption(idx) {
+  const Q = state.quiz, p = Q.preguntas[Q.i];
+  if (Q.respondida) return;
+  const ok = idx === p.correcta;
+  $$('#q-options button').forEach((b, i) => {
+    b.disabled = true;
+    if (i === p.correcta) b.classList.add('ok');
+    else if (i === idx) b.classList.add('bad');
+  });
+  feedback(ok, ok ? '¡Correcto!' : `Incorrecto. Era: ${p.opciones[p.correcta]}`);
+  registrar(ok);
+  if (p.id) { state.visibles[ESTRUCTURAS[p.id].sistema] = true; applyVisibility(); flash(p.id, 0x06d6a0); }
+}
+
+function quizLocate(id) {
+  const Q = state.quiz, p = Q.preguntas[Q.i];
+  if (!id) return;
+  const ok = id === p.id;
+  flash(p.id, 0x06d6a0);
+  if (!ok) flash(id, 0xef476f);
+  feedback(ok, ok ? '¡Correcto!' : `Tocaste: ${ESTRUCTURAS[id]?.nombre}. La respuesta está en verde.`);
+  registrar(ok, { tocado: id });
+}
+
+const flashes = new Set();
+function flash(id, color) {
+  setEmissive(id, color, 0.8);
+  flashes.add(id);
+}
+function clearFlashes() { flashes.forEach((id) => setEmissive(id, null)); flashes.clear(); }
+
+function feedback(ok, txt) {
+  const f = $('#q-feedback');
+  f.textContent = txt; f.className = `feedback ${ok ? 'ok' : 'bad'}`;
+}
+
+function nextQuestion() {
+  clearFlashes();
+  const Q = state.quiz;
+  if (!Q.respondida) Q.detalle.push({ pregunta: Q.preguntas[Q.i].texto, correcta: false, saltada: true });
+  Q.i++;
+  if (Q.i >= Q.preguntas.length) return finishQuiz();
+  showQuestion();
+}
+
+async function finishQuiz() {
+  const Q = state.quiz;
+  const total = Q.preguntas.length, pct = Math.round((Q.puntaje / total) * 100);
+  const duracion_s = Math.round((performance.now() - Q.inicio) / 1000);
+  state.quiz = null;
+  $('#quiz-run').hidden = true; $('#quiz-end').hidden = false;
+  $('#q-final').textContent = `${Q.puntaje}/${total}`;
+  $('#q-final-msg').textContent = pct >= 90 ? '¡Excelente! Dominas este sistema.' : pct >= 70 ? 'Muy bien, vas por buen camino.'
+    : pct >= 50 ? 'Aprobado, pero repasa en el modo Explorar.' : 'A repasar: explora las estructuras y vuelve a intentarlo.';
+  const saved = $('#q-saved');
+  if (api.online && !api.usuario) { saved.textContent = 'Inicia sesión para guardar tus resultados.'; return; }
+  try {
+    await api.guardarResultado({ modo: Q.modo, sistema: Q.sistema, puntaje: Q.puntaje, total, duracion_s, detalle: Q.detalle });
+    saved.textContent = api.online ? '✔ Resultado guardado en el servidor.' : '✔ Resultado guardado en este navegador (modo demo).';
+  } catch (e) { saved.textContent = `No se pudo guardar: ${e.message}`; }
+}
+
+function endQuiz(silent) {
+  clearFlashes();
+  state.quiz = null;
+  if (!silent) showQuizSetup();
+}
+
+$('#btn-quiz').onclick = startQuiz;
+$('#btn-q-next').onclick = nextQuestion;
+$('#btn-q-skip').onclick = nextQuestion;
+$('#btn-q-again').onclick = () => { $('#quiz-end').hidden = true; showQuizSetup(); };
+
+// =====================================================================
+// Progreso y usuarios
+// =====================================================================
+async function renderProgreso() {
+  const u = api.usuario;
+  $('#prog-user').innerHTML = u
+    ? `<p>👤 <b>${escapeHtml(u.nombre)}</b> <span class="muted">(${escapeHtml(u.usuario)})</span></p><button class="btn" id="btn-logout">Cerrar sesión</button>`
+    : `<p class="muted">${api.online ? 'No has iniciado sesión.' : 'Modo demo sin servidor.'}</p><button class="btn btn-accent" id="btn-login2">Iniciar sesión</button>`;
+  $('#btn-logout')?.addEventListener('click', async () => { await api.logout(); updateUserButton(); renderProgreso(); });
+  $('#btn-login2')?.addEventListener('click', () => openUserDialog());
+  let rows = [];
+  try { rows = await api.resultados(); } catch { /* sin sesión */ }
+  const tb = $('#prog-table');
+  tb.innerHTML = rows.length ? '' : '<tr><td colspan="4" class="muted">Aún no hay intentos. Ve a «Evaluar».</td></tr>';
+  rows.forEach((r) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.fecha.slice(5, 16)}</td><td>${r.modo === 'localizar' ? '🎯' : '📝'}</td>
+      <td>${SISTEMAS[r.sistema]?.nombre || 'Todos'}</td><td><b>${r.puntaje}/${r.total}</b></td>`;
+    tb.appendChild(tr);
+  });
+  const tot = rows.reduce((a, r) => a + r.total, 0), ok = rows.reduce((a, r) => a + r.puntaje, 0);
+  $('#prog-stats').innerHTML = `<div><small>Intentos</small><b>${rows.length}</b></div>
+    <div><small>Acierto promedio</small><b>${tot ? Math.round((ok / tot) * 100) : 0} %</b></div>`;
+  const rk = $('#ranking');
+  if (!api.online) { rk.innerHTML = '<li class="muted">Disponible con el servidor en funcionamiento.</li>'; return; }
+  try {
+    const rank = await api.ranking();
+    rk.innerHTML = rank.length ? rank.map((r) => `<li><b>${escapeHtml(r.nombre)}</b> — ${r.promedio} % <span class="muted">(${r.intentos} intentos)</span></li>`).join('')
+      : '<li class="muted">Todavía no hay resultados.</li>';
+  } catch { rk.innerHTML = ''; }
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let registroMode = false;
+function openUserDialog() {
+  registroMode = false;
+  syncUserDialog();
+  $('#dlg-error').textContent = '';
+  $('#dlg-offline').hidden = api.online;
+  $('#dlg-user').showModal();
+}
+function syncUserDialog() {
+  $('#dlg-user-title').textContent = registroMode ? 'Crear cuenta' : 'Iniciar sesión';
+  $('#lbl-nombre').hidden = !registroMode;
+  $('#btn-submit-user').textContent = registroMode ? 'Registrarme' : 'Entrar';
+  $('#btn-switch-user').textContent = registroMode ? 'Ya tengo cuenta' : 'Crear cuenta';
+}
+function updateUserButton() {
+  $('#btn-user').textContent = api.usuario ? `👤 ${api.usuario.nombre.split(' ')[0]}` : 'Iniciar sesión';
+}
+$('#btn-user').onclick = () => (api.usuario ? setModo('progreso') : openUserDialog());
+$('#btn-switch-user').onclick = () => { registroMode = !registroMode; syncUserDialog(); };
+$('#btn-close-user').onclick = () => $('#dlg-user').close();
+$('#form-user').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const datos = Object.fromEntries(new FormData(e.target));
+  try {
+    const u = registroMode ? await api.registro(datos) : await api.login(datos);
+    $('#dlg-user').close();
+    e.target.reset();
+    updateUserButton();
+    toast(`Bienvenido, ${u.nombre}`);
+    if (state.modo === 'progreso') renderProgreso();
+    if (state.modo === 'evaluar') showQuizSetup();
+  } catch (err) { $('#dlg-error').textContent = err.message; }
+});
+
+// =====================================================================
+// Panel de información
+// =====================================================================
+$('#btn-aislar').onclick = () => { state.aislado = !state.aislado; applyIsolation(); if (state.aislado) focusOn(state.seleccion); };
+$('#btn-leer').onclick = () => {
+  const e = ESTRUCTURAS[state.seleccion];
+  if (!e || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${e.nombre}. ${e.funcion} ¿Sabías que? ${e.dato}`);
+  u.lang = 'es-ES';
+  const voz = speechSynthesis.getVoices().find((v) => v.lang.startsWith('es'));
+  if (voz) u.voice = voz;
+  speechSynthesis.speak(u);
+};
+$('#btn-ar-organo').onclick = () => startAR(state.seleccion);
+$('#search').oninput = (e) => buildOrganList(e.target.value);
+$('#btn-toggle-left').onclick = () => $('#panel-left').classList.toggle('open');
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !state.quiz) select(null); });
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+// =====================================================================
+// Realidad aumentada
+// =====================================================================
+const arSupport = { webxr: false, quicklook: false };
+arSupport.quicklook = !!document.createElement('a').relList?.supports?.('ar');
+if (navigator.xr?.isSessionSupported) {
+  navigator.xr.isSessionSupported('immersive-ar').then((ok) => { arSupport.webxr = ok; }).catch(() => {});
+}
+
+// Copia "congelada" del modelo visible (o de una sola estructura) para RA/exportar
+function buildARModel(soloId) {
+  M.root.updateMatrixWorld(true);
+  const g = new THREE.Group();
+  const matCache = new Map();
+  const cloneMat = (m) => {
+    if (!matCache.has(m)) {
+      const c = new THREE.MeshStandardMaterial({ color: m.color, roughness: m.roughness, metalness: m.metalness, side: m.side });
+      const o = m.userData.orig;
+      if (o.transparent) { c.transparent = true; c.opacity = Math.max(0.45, o.opacity); }
+      matCache.set(m, c);
+    }
+    return matCache.get(m);
+  };
+  M.root.traverse((o) => {
+    if (!o.isMesh || !o.userData.id || o.userData.id === 'piel') return;
+    if (soloId ? o.userData.id !== soloId : !visibleDeep(o)) return;
+    const c = new THREE.Mesh(o.geometry, cloneMat(o.material));
+    c.applyMatrix4(o.matrixWorld);
+    c.name = o.userData.id;
+    g.add(c);
+  });
+  const box = new THREE.Box3().setFromObject(g);
+  const center = box.getCenter(new THREE.Vector3());
+  g.children.forEach((c) => { c.position.x -= center.x; c.position.z -= center.z; c.position.y -= box.min.y; });
+  const wrap = new THREE.Group();
+  wrap.add(g);
+  const h = box.getSize(new THREE.Vector3()).length();
+  wrap.userData.baseScale = soloId ? 0.3 / h : 0.35; // órgano ≈ 30 cm; cuerpo ≈ 60 cm sobre la mesa
+  wrap.scale.setScalar(wrap.userData.baseScale);
+  return wrap;
+}
+
+function startAR(soloId = null) {
+  if (soloId && !registry[soloId]) return;
+  if (arSupport.webxr) return startWebXR(soloId).catch((e) => toast(`No se pudo iniciar RA: ${e.message}`));
+  if (arSupport.quicklook) return openQuickLook(soloId).catch((e) => toast(`No se pudo generar el modelo: ${e.message}`));
+  $('#ar-url').textContent = location.href;
+  $('#dlg-ar').dataset.solo = soloId || '';
+  $('#dlg-ar').showModal();
+}
+$('#btn-ar').onclick = () => startAR(null);
+$('#btn-close-ar').onclick = () => $('#dlg-ar').close();
+$('#btn-glb').onclick = async () => {
+  const model = buildARModel($('#dlg-ar').dataset.solo || null);
+  model.scale.setScalar(1);
+  const ex = new GLTFExporter();
+  const glb = ex.parseAsync ? await ex.parseAsync(model, { binary: true })
+    : await new Promise((res, rej) => ex.parse(model, res, rej, { binary: true }));
+  download(new Blob([glb], { type: 'model/gltf-binary' }), 'anatomia.glb');
+};
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+async function openQuickLook(soloId) {
+  toast('Generando modelo para AR Quick Look…');
+  const model = buildARModel(soloId);
+  const ex = new USDZExporter();
+  const data = ex.parseAsync ? await ex.parseAsync(model) : await ex.parse(model);
+  const a = document.createElement('a');
+  a.rel = 'ar';
+  a.href = URL.createObjectURL(new Blob([data], { type: 'model/vnd.usdz+zip' })) + '#allowsContentScaling=1';
+  a.appendChild(document.createElement('img'));
+  a.click();
+}
+
+let ar = null;
+const reticle = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.08, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2ec4b6 }));
+reticle.matrixAutoUpdate = false;
+reticle.visible = false;
+scene.add(reticle);
+
+async function startWebXR(soloId) {
+  const overlay = $('#ar-overlay');
+  overlay.hidden = false;
+  const session = await navigator.xr.requestSession('immersive-ar', {
+    requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: overlay }
+  });
+  renderer.xr.setReferenceSpaceType('local');
+  await renderer.xr.setSession(session);
+  const model = buildARModel(soloId);
+  model.visible = false;
+  scene.add(model);
+  M.root.visible = false; floor.visible = false;
+  ar = { session, model, hitSource: null, real: false };
+  const viewer = await session.requestReferenceSpace('viewer');
+  ar.hitSource = await session.requestHitTestSource({ space: viewer });
+  $('#ar-hint').textContent = 'Mueve el celular lentamente y toca la superficie para colocar el modelo';
+  $('#ar-scale').textContent = 'Tamaño real';
+  session.addEventListener('select', () => {
+    if (!reticle.visible) return;
+    model.position.setFromMatrixPosition(reticle.matrix);
+    const cam = renderer.xr.getCamera();
+    const cp = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
+    model.rotation.y = Math.atan2(cp.x - model.position.x, cp.z - model.position.z);
+    model.visible = true;
+    $('#ar-hint').textContent = 'Toca otra superficie para moverlo';
+  });
+  session.addEventListener('end', () => {
+    ar.hitSource?.cancel?.();
+    scene.remove(model);
+    reticle.visible = false;
+    M.root.visible = true; floor.visible = true;
+    overlay.hidden = true;
+    ar = null;
+    onResize();
+  });
+}
+$('.ar-buttons').addEventListener('beforexrselect', (e) => e.preventDefault());
+$('#ar-exit').onclick = () => ar?.session.end();
+$('#ar-scale').onclick = () => {
+  if (!ar) return;
+  ar.real = !ar.real;
+  ar.model.scale.setScalar(ar.real ? 1 : ar.model.userData.baseScale);
+  $('#ar-scale').textContent = ar.real ? 'Tamaño mesa' : 'Tamaño real';
+};
+
+// =====================================================================
+// Bucle principal
+// =====================================================================
+function onResize() {
+  if (renderer.xr.isPresenting) return;
+  const w = container.clientWidth, h = container.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop((t, frame) => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  stepSimulations(dt);
+  if (renderer.xr.isPresenting) {
+    if (frame && ar?.hitSource) {
+      const res = frame.getHitTestResults(ar.hitSource);
+      if (res.length) {
+        const pose = res[0].getPose(renderer.xr.getReferenceSpace());
+        reticle.visible = true;
+        reticle.matrix.fromArray(pose.transform.matrix);
+      } else reticle.visible = false;
+    }
+  } else {
+    if (state.tween) {
+      const tw = state.tween;
+      tw.t = Math.min(1, tw.t + dt / 0.7);
+      const k = 1 - Math.pow(1 - tw.t, 3);
+      controls.target.lerpVectors(tw.fromT, tw.toT, k);
+      camera.position.lerpVectors(tw.fromP, tw.toP, k);
+      if (tw.t >= 1) state.tween = null;
+    }
+    controls.update();
+    updateHover();
+  }
+  renderer.render(scene, camera);
+});
+
+// =====================================================================
+// Inicio
+// =====================================================================
+buildSystemList();
+buildOrganList();
+applyVisibility();
+updateSimLabels();
+$('#loading').remove();
+api.init().then(() => { updateUserButton(); });
