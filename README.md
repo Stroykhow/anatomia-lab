@@ -16,6 +16,12 @@ Plataforma web interactiva para explorar los sistemas del cuerpo humano en 3D, s
 | **Realidad aumentada** | **Android** (Chrome + ARCore): WebXR con detección de superficies; se toca el piso o la mesa para colocar el modelo y se puede cambiar entre tamaño mesa y tamaño real. **iPhone**: genera un `.usdz` y lo abre en AR Quick Look. Funciona con el cuerpo completo o con un solo órgano. |
 | **Exportar** | Descarga del modelo visible en formato `.glb`. |
 
+## Abrirlo desde el celular (enlace)
+
+**https://stroykhow.github.io/anatomia-lab/**
+
+Se publica sola con GitHub Pages cada vez que se hace push a `main`. Como tiene HTTPS, la realidad aumentada funciona. Pages no ejecuta el servidor, así que en ese enlace la app usa el modo demo: el usuario y los resultados se guardan en el navegador de cada celular. Para la base de datos compartida hay que usar el servidor con Ngrok.
+
 ## Requisitos
 
 - **Node.js 22.5 o superior** (usa `node:sqlite`, así que no hay que instalar dependencias).
