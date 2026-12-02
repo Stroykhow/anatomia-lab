@@ -13,7 +13,7 @@ Plataforma web interactiva para explorar los sistemas del cuerpo humano en 3D, s
 | **Evaluar** | 🎯 *Localiza la estructura*: el usuario toca el órgano en el modelo 3D. 📝 *Selección múltiple*: preguntas generadas a partir de los datos y un banco adicional. Se puede filtrar por sistema y se registran puntaje, tiempo y detalle. |
 | **Mi progreso** | Historial de intentos, porcentaje de acierto y ranking del curso. |
 | **Usuarios** | Registro e inicio de sesión. Las contraseñas se guardan con hash `scrypt` y sal, y las sesiones usan token. |
-| **Realidad aumentada** | **Android** (Chrome + ARCore): WebXR con detección de superficies; se toca el piso o la mesa para colocar el modelo y se puede cambiar entre tamaño mesa y tamaño real. **iPhone**: genera un `.usdz` y lo abre en AR Quick Look. Funciona con el cuerpo completo o con un solo órgano. |
+| **Realidad aumentada** | **Android con ARCore** (Chrome, WebXR): el modelo aparece solo sobre la primera superficie detectada frente a la cámara y queda **anclado en el mundo**, así que se puede caminar a su alrededor. Si no encuentra superficie, queda flotando 1,2 m al frente. Tocar la pantalla lo mueve. **iPhone**: AR Quick Look (`.usdz`). **Otros celulares**: modo cámara con giroscopio, en el que el modelo se mantiene al frente al girar el celular. Funciona con el cuerpo completo o con un solo órgano, a tamaño mesa o tamaño real. |
 | **Exportar** | Descarga del modelo visible en formato `.glb`. |
 
 ## Abrirlo desde el celular (enlace)

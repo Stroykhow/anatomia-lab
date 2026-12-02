@@ -177,12 +177,13 @@
   <!-- Modal de RA (cuando el dispositivo no la soporta) -->
   <dialog id="dlg-ar" class="dialog">
     <h3>Realidad aumentada</h3>
-    <p>Este dispositivo no permite RA desde el navegador. Para verla:</p>
+    <p id="ar-aviso" class="error"></p>
+    <p>Para ver el modelo en realidad aumentada ábrelo desde el celular:</p>
     <ol class="small">
-      <li>Inicia el servidor (<code>npm start</code>) y ejecuta <code>ngrok http 3000</code>.</li>
-      <li>Abre la URL <b>https://…ngrok…</b> en el celular.</li>
-      <li><b>Android</b> (Chrome con ARCore): RA inmersiva con WebXR; toca el piso o la mesa para colocar el modelo.</li>
-      <li><b>iPhone</b> (Safari): se abre en AR Quick Look.</li>
+      <li>Entra a <b>https://stroykhow.github.io/anatomia-lab/</b> (o a la URL <b>https://…ngrok…</b> si usan el servidor).</li>
+      <li><b>Android con ARCore</b> (Chrome): el modelo aparece solo sobre el piso o la mesa y queda fijo; puedes caminar a su alrededor.</li>
+      <li><b>iPhone</b> (Safari): se abre en AR Quick Look, también anclado a la superficie.</li>
+      <li><b>Otros celulares</b>: modo cámara con giroscopio; el modelo se mantiene al frente al girar el celular.</li>
     </ol>
     <p class="small muted">Dirección actual: <code id="ar-url"></code></p>
     <div class="btn-row">
@@ -195,6 +196,7 @@
   <div id="ar-overlay" hidden>
     <div class="ar-hint" id="ar-hint">Mueve el celular lentamente y toca la superficie para colocar el modelo</div>
     <div class="ar-buttons">
+      <button class="btn" id="ar-recenter">Recolocar</button>
       <button class="btn" id="ar-scale">Tamaño real</button>
       <button class="btn btn-accent" id="ar-exit">Salir de RA</button>
     </div>

@@ -125,6 +125,12 @@ main { position: fixed; inset: 60px 0 0 0; }
 .ar-hint { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; text-align: center; width: 86%; }
 .ar-buttons { position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; pointer-events: auto; }
 
+/* ---------- Modo cámara (RA con giroscopio) ---------- */
+#ar-video { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; background: #000; }
+html.modo-camara, html.modo-camara body { background: transparent !important; }
+html.modo-camara .topbar, html.modo-camara .panel, html.modo-camara .fab, html.modo-camara .tooltip { display: none !important; }
+html.modo-camara main { inset: 0; z-index: 1; }
+
 /* ---------- Celular ---------- */
 @media (max-width: 860px) {
   .topbar { height: auto; min-height: 56px; flex-wrap: wrap; padding: 8px 10px; gap: 8px; }

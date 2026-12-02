@@ -211,7 +211,7 @@ function pick(x, y) {
 let down = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down || renderer.xr.isPresenting) return;
+  if (!down || renderer.xr.isPresenting || cam) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   if (moved < 6 && performance.now() - down.t < 600) onTap(pick(e.clientX, e.clientY));
   down = null;
@@ -639,9 +639,16 @@ function buildARModel(soloId) {
 
 function startAR(soloId = null) {
   if (soloId && !registry[soloId]) return;
-  if (arSupport.webxr) return startWebXR(soloId).catch((e) => toast(`No se pudo iniciar RA: ${e.message}`));
+  if (arSupport.webxr) return startWebXR(soloId).catch((e) => { $('#ar-overlay').hidden = true; toast(`No se pudo iniciar RA: ${e.message}`); });
   if (arSupport.quicklook) return openQuickLook(soloId).catch((e) => toast(`No se pudo generar el modelo: ${e.message}`));
+  if (window.isSecureContext && navigator.mediaDevices?.getUserMedia && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+    return startCameraAR(soloId).catch((e) => { stopCameraAR(); showARDialog(soloId, `No se pudo abrir la cámara (${e.message}).`); });
+  }
+  showARDialog(soloId);
+}
+function showARDialog(soloId, aviso) {
   $('#ar-url').textContent = location.href;
+  $('#ar-aviso').textContent = aviso || '';
   $('#dlg-ar').dataset.solo = soloId || '';
   $('#dlg-ar').showModal();
 }
@@ -673,17 +680,22 @@ async function openQuickLook(soloId) {
   a.click();
 }
 
-let ar = null;
 const reticle = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.08, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2ec4b6 }));
 reticle.matrixAutoUpdate = false;
 reticle.visible = false;
 scene.add(reticle);
 
+const faceOrigin = (model, from) => { model.rotation.y = Math.atan2(from.x - model.position.x, from.z - model.position.z); };
+
+// ---------- RA completa (WebXR, Android con ARCore) ----------
+// El modelo aparece solo sobre la primera superficie detectada frente a la cámara
+// y queda anclado en ese punto del mundo: puedes caminar a su alrededor.
+let ar = null;
 async function startWebXR(soloId) {
   const overlay = $('#ar-overlay');
   overlay.hidden = false;
   const session = await navigator.xr.requestSession('immersive-ar', {
-    requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: overlay }
+    requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay', 'anchors'], domOverlay: { root: overlay }
   });
   renderer.xr.setReferenceSpaceType('local');
   await renderer.xr.setSession(session);
@@ -691,64 +703,173 @@ async function startWebXR(soloId) {
   model.visible = false;
   scene.add(model);
   M.root.visible = false; floor.visible = false;
-  ar = { session, model, hitSource: null, real: false };
+  ar = { session, model, solo: !!soloId, hitSource: null, anchor: null, placed: false, wantPlace: true, t0: performance.now(), real: false };
   const viewer = await session.requestReferenceSpace('viewer');
   ar.hitSource = await session.requestHitTestSource({ space: viewer });
-  $('#ar-hint').textContent = 'Mueve el celular lentamente y toca la superficie para colocar el modelo';
+  $('#ar-hint').textContent = 'Apunta la cámara hacia el piso o una mesa…';
   $('#ar-scale').textContent = 'Tamaño real';
-  session.addEventListener('select', () => {
-    if (!reticle.visible) return;
-    model.position.setFromMatrixPosition(reticle.matrix);
-    const cam = renderer.xr.getCamera();
-    const cp = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
-    model.rotation.y = Math.atan2(cp.x - model.position.x, cp.z - model.position.z);
-    model.visible = true;
-    $('#ar-hint').textContent = 'Toca otra superficie para moverlo';
-  });
+  session.addEventListener('select', () => { ar.wantPlace = true; });
   session.addEventListener('end', () => {
     ar.hitSource?.cancel?.();
+    try { ar.anchor?.delete(); } catch { /* nada */ }
     scene.remove(model);
     reticle.visible = false;
     M.root.visible = true; floor.visible = true;
-    overlay.hidden = true;
+    $('#ar-overlay').hidden = true;
     ar = null;
     onResize();
   });
 }
+
+function stepWebXR(frame) {
+  if (!frame || !ar?.hitSource) return;
+  const ref = renderer.xr.getReferenceSpace();
+  const hits = frame.getHitTestResults(ar.hitSource);
+  if (hits.length) {
+    reticle.visible = !ar.placed || ar.wantPlace;
+    reticle.matrix.fromArray(hits[0].getPose(ref).transform.matrix);
+  } else reticle.visible = false;
+
+  const camPos = new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
+  if (ar.wantPlace && hits.length) {
+    // Colocar sobre la superficie detectada y anclarlo
+    try { ar.anchor?.delete(); } catch { /* nada */ }
+    ar.anchor = null;
+    ar.model.position.setFromMatrixPosition(reticle.matrix);
+    faceOrigin(ar.model, camPos);
+    ar.model.visible = true;
+    hits[0].createAnchor?.().then((a) => { if (ar) ar.anchor = a; }).catch(() => {});
+    ar.placed = true; ar.wantPlace = false;
+    $('#ar-hint').textContent = 'Listo: el modelo queda fijo ahí. Camina a su alrededor · toca la pantalla para moverlo';
+  } else if (!ar.placed && performance.now() - ar.t0 > 5000) {
+    // Si no encuentra superficie, lo deja flotando 1,2 m al frente, fijo en el espacio
+    const cam = renderer.xr.getCamera();
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion); dir.y = 0; dir.normalize();
+    ar.model.position.copy(camPos).addScaledVector(dir, 1.2);
+    ar.model.position.y -= ar.solo ? 0.15 : 0.45;
+    faceOrigin(ar.model, camPos);
+    ar.model.visible = true;
+    ar.placed = true; ar.wantPlace = false;
+    $('#ar-hint').textContent = 'No se detectó superficie: el modelo quedó flotando al frente. Toca la pantalla apuntando al piso para apoyarlo';
+  }
+  // Mantener el modelo pegado a su ancla (corrige la deriva del seguimiento)
+  if (ar.anchor && frame.trackedAnchors?.has(ar.anchor)) {
+    const pose = frame.getPose(ar.anchor.anchorSpace, ref);
+    if (pose) ar.model.position.set(pose.transform.position.x, pose.transform.position.y, pose.transform.position.z);
+  }
+}
+
+// ---------- Modo cámara (celulares sin RA completa) ----------
+// Muestra la cámara trasera de fondo y usa el giroscopio: el modelo aparece al
+// frente y se mantiene en esa dirección al girar el celular (no sigue al caminar).
+let cam = null;
+const zee = new THREE.Vector3(0, 0, 1), q0 = new THREE.Quaternion(), qX = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+const deg = THREE.MathUtils.DEG2RAD;
+function orientToQuaternion(q, e) {
+  const orient = (screen.orientation?.angle ?? window.orientation ?? 0) * deg;
+  q.setFromEuler(new THREE.Euler(e.beta * deg, e.alpha * deg, -e.gamma * deg, 'YXZ'));
+  q.multiply(qX);
+  q.multiply(q0.setFromAxisAngle(zee, -orient));
+}
+function onOrient(e) { if (cam && e.alpha != null) cam.orient = { alpha: e.alpha, beta: e.beta, gamma: e.gamma }; }
+
+async function startCameraAR(soloId) {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    if ((await DeviceOrientationEvent.requestPermission()) !== 'granted') throw new Error('permiso de movimiento denegado');
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  const video = document.createElement('video');
+  video.id = 'ar-video'; video.playsInline = true; video.muted = true; video.srcObject = stream;
+  document.body.appendChild(video);
+  await video.play();
+  document.documentElement.classList.add('modo-camara');
+  const model = buildARModel(soloId);
+  model.visible = false;
+  scene.add(model);
+  cam = { stream, video, model, solo: !!soloId, real: !soloId, orient: null, placed: false, t0: performance.now(),
+          pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
+  M.root.visible = false; floor.visible = false;
+  controls.enabled = false;
+  camera.position.set(0, 0, 0);
+  camera.fov = 60;
+  window.addEventListener('deviceorientation', onOrient);
+  $('#ar-overlay').hidden = false;
+  $('#ar-scale').textContent = cam.real ? 'Tamaño mesa' : 'Tamaño real';
+  $('#ar-hint').textContent = 'Apunta la cámara hacia donde quieres ver el modelo…';
+  onResize(true);
+}
+
+function placeCameraModel() {
+  const m = cam.model;
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); dir.y = 0;
+  if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1);
+  dir.normalize();
+  const full = !cam.solo && cam.real;
+  m.scale.setScalar(cam.real ? 1 : m.userData.baseScale);
+  m.position.copy(dir.multiplyScalar(full ? 2.3 : cam.solo ? 0.8 : 1.3));
+  m.position.y = full ? -1.45 : cam.solo ? -0.2 : -0.45; // la cámara está a la altura de los ojos
+  faceOrigin(m, new THREE.Vector3());
+  m.visible = true;
+  cam.placed = true;
+  $('#ar-hint').textContent = cam.orient ? 'Gira el celular: el modelo se queda en su lugar' : 'Este dispositivo no tiene giroscopio: el modelo queda fijo en pantalla';
+}
+
+function stepCameraAR() {
+  if (cam.orient) orientToQuaternion(camera.quaternion, cam.orient);
+  if (!cam.placed && (cam.orient ? performance.now() - cam.t0 > 500 : performance.now() - cam.t0 > 1500)) placeCameraModel();
+}
+
+function stopCameraAR() {
+  if (!cam) return;
+  cam.stream.getTracks().forEach((t) => t.stop());
+  cam.video.remove();
+  document.documentElement.classList.remove('modo-camara');
+  window.removeEventListener('deviceorientation', onOrient);
+  scene.remove(cam.model);
+  camera.position.copy(cam.pos); camera.quaternion.copy(cam.quat); camera.fov = cam.fov;
+  controls.enabled = true;
+  M.root.visible = true; floor.visible = true;
+  $('#ar-overlay').hidden = true;
+  cam = null;
+  onResize();
+}
+
+// ---------- Botones de la capa de RA ----------
 $('.ar-buttons').addEventListener('beforexrselect', (e) => e.preventDefault());
-$('#ar-exit').onclick = () => ar?.session.end();
+$('#ar-exit').onclick = () => { if (ar) ar.session.end(); else stopCameraAR(); };
+$('#ar-recenter').onclick = () => {
+  if (ar) { ar.wantPlace = true; ar.placed = false; ar.t0 = performance.now(); $('#ar-hint').textContent = 'Apunta al piso o a una mesa…'; }
+  else if (cam) placeCameraModel();
+};
 $('#ar-scale').onclick = () => {
-  if (!ar) return;
-  ar.real = !ar.real;
-  ar.model.scale.setScalar(ar.real ? 1 : ar.model.userData.baseScale);
-  $('#ar-scale').textContent = ar.real ? 'Tamaño mesa' : 'Tamaño real';
+  const s = ar || cam;
+  if (!s) return;
+  s.real = !s.real;
+  if (ar) ar.model.scale.setScalar(ar.real ? 1 : ar.model.userData.baseScale);
+  else placeCameraModel();
+  $('#ar-scale').textContent = s.real ? 'Tamaño mesa' : 'Tamaño real';
 };
 
 // =====================================================================
 // Bucle principal
 // =====================================================================
-function onResize() {
+function onResize(force) {
   if (renderer.xr.isPresenting) return;
   const w = container.clientWidth, h = container.clientHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
 }
-window.addEventListener('resize', onResize);
+window.addEventListener('resize', () => onResize());
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop((t, frame) => {
   const dt = Math.min(clock.getDelta(), 0.05);
   stepSimulations(dt);
   if (renderer.xr.isPresenting) {
-    if (frame && ar?.hitSource) {
-      const res = frame.getHitTestResults(ar.hitSource);
-      if (res.length) {
-        const pose = res[0].getPose(renderer.xr.getReferenceSpace());
-        reticle.visible = true;
-        reticle.matrix.fromArray(pose.transform.matrix);
-      } else reticle.visible = false;
-    }
+    stepWebXR(frame);
+  } else if (cam) {
+    stepCameraAR();
   } else {
     if (state.tween) {
       const tw = state.tween;
