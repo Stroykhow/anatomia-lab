@@ -157,4 +157,12 @@ html.modo-camara main { inset: 0; z-index: 1; }
   .panel.left.open { display: block; }
   .fab { display: block; position: absolute; top: 10px; right: 10px; z-index: 9; border: 1px solid var(--line); background: var(--surface); padding: 8px 12px; border-radius: 10px; font-weight: 550; box-shadow: var(--shadow); }
   .toast { bottom: calc(42vh + 20px); }
+  /* Panel inferior compacto cuando no hay nada seleccionado */
+  .empty { padding: 4px 4px 2px; text-align: left; display: flex; gap: 12px; align-items: center; }
+  .empty .empty-icon { margin: 0; width: 34px; height: 34px; flex: none; font-size: 17px; }
+  .empty p { margin: 0; font-size: 14px; }
+  .empty p.muted { display: none; }
+  .panel.right { max-height: 40vh; }
+  #info h2 { font-size: 20px; margin: 8px 0 4px; }
+  #info p { font-size: 14px; }
 }

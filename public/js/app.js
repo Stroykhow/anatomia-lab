@@ -416,7 +416,7 @@ function startQuiz() {
       state.visibles[k] = k === 'piel' ? state.visibles.piel : sistema === 'todos' ? k !== 'muscular' : k === sistema;
     }
     applyVisibility();
-    flyTo(new THREE.Vector3(0, 0.95, 0), 2.6);
+    flyTo(new THREE.Vector3(0, 0.9, 0), state.fitDist || 2.6);
   }
   state.quiz = { modo, sistema, preguntas, i: 0, puntaje: 0, inicio: performance.now(), detalle: [], respondida: false };
   $('#quiz-setup').hidden = true; $('#quiz-end').hidden = true; $('#quiz-run').hidden = false;
@@ -821,6 +821,7 @@ async function startCameraAR(soloId) {
   controls.enabled = false;
   camera.position.set(0, 0, 0);
   camera.fov = 60;
+  camera.clearViewOffset();
   window.addEventListener('deviceorientation', onOrient);
   $('#ar-overlay').hidden = false;
   $('#ar-scale').textContent = cam.real ? 'Tamaño mesa' : 'Tamaño real';
@@ -882,14 +883,40 @@ $('#ar-scale').onclick = () => {
 // =====================================================================
 // Bucle principal
 // =====================================================================
+// En el celular el panel inferior tapa parte de la escena: se desplaza el centro
+// de la vista hacia arriba para que el cuerpo quede en el área libre.
+const panelDerecho = $('#panel-right');
+const esPantallaAngosta = () => window.matchMedia('(max-width: 860px)').matches;
+function updateViewOffset() {
+  const w = container.clientWidth, h = container.clientHeight;
+  if (cam || renderer.xr.isPresenting || !esPantallaAngosta()) { camera.clearViewOffset(); return; }
+  const tapado = Math.min(h * 0.5, panelDerecho.offsetHeight + 8);
+  camera.setViewOffset(w, h, 0, tapado / 2, w, h);
+}
 function onResize(force) {
   if (renderer.xr.isPresenting) return;
   const w = container.clientWidth, h = container.clientHeight;
   camera.aspect = w / h;
-  camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+  updateViewOffset();
+  camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', () => onResize());
+new ResizeObserver(() => { updateViewOffset(); camera.updateProjectionMatrix(); }).observe(panelDerecho);
+
+// Distancia inicial para que el cuerpo completo quepa en la parte visible
+function encuadreInicial() {
+  const h = container.clientHeight;
+  const libre = esPantallaAngosta() ? Math.max(0.45, 1 - (panelDerecho.offsetHeight + 8) / h) : 1;
+  const altoV = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const porAlto = 1.95 / (altoV * libre);
+  const porAncho = 0.75 / (altoV * camera.aspect);
+  const d = Math.max(porAlto, porAncho, 2.2);
+  state.fitDist = d;
+  camera.position.set(0, 1.0, d);
+  controls.target.set(0, 0.9, 0);
+  controls.maxDistance = Math.max(5, d * 1.5);
+}
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop((t, frame) => {
@@ -919,6 +946,8 @@ renderer.setAnimationLoop((t, frame) => {
 // =====================================================================
 buildSystemList();
 buildOrganList();
+onResize();
+encuadreInicial();
 applyVisibility();
 updateSimLabels();
 $('#loading').remove();
