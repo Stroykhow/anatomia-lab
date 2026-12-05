@@ -323,3 +323,51 @@ html.modo-camara .viewport-guide { display:none !important; }
 @media (max-width:860px) and (orientation:landscape) {
   .camera-toolbar { top:12px; bottom:auto; }
 }
+
+
+/* RA: pantalla libre y gestos táctiles */
+
+#ar-gesture-zone {
+  position: absolute;
+  inset: 0;
+  z-index: 101;
+  touch-action: none;
+  pointer-events: auto;
+  background: transparent;
+}
+
+#ar-overlay[hidden] {
+  display: none !important;
+}
+
+/* Ocultar todos los botones de manipulación */
+.ar-model-controls,
+#ar-recenter,
+#ar-scale {
+  display: none !important;
+}
+
+/* Conservar únicamente el botón para salir */
+.ar-buttons {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  z-index: 105;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+#ar-exit {
+  pointer-events: auto;
+  background: #7542a5;
+  color: white;
+  border-radius: 24px;
+  padding: 12px 24px;
+}
+
+.ar-hint {
+  z-index: 103;
+  pointer-events: none;
+}
