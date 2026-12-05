@@ -12,8 +12,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
-const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
+const PUBLIC_DIR = path.resolve(__dirname, 'public');
+const DATA_DIR = process.env.ANATOMIA_DATA_DIR ? path.resolve(process.env.ANATOMIA_DATA_DIR) : path.join(__dirname, 'data');
 mkdirSync(DATA_DIR, { recursive: true });
 
 // ---------- Base de datos ----------
@@ -46,6 +46,8 @@ db.exec(`
   );
 `);
 
+const MAX_REQUEST_BYTES = 100_000;
+const loginAttempts = new Map();
 const hashPassword = (password, salt) =>
   crypto.scryptSync(password, salt, 64).toString('hex');
 
@@ -63,11 +65,13 @@ function send(res, status, data) {
 }
 
 async function readBody(req) {
-  let raw = '';
+  const chunks = []; let bytes = 0;
   for await (const chunk of req) {
-    raw += chunk;
-    if (raw.length > 1e5) throw new Error('Cuerpo demasiado grande');
+    bytes += chunk.length;
+    if (bytes > MAX_REQUEST_BYTES) throw new Error('Cuerpo demasiado grande');
+    chunks.push(chunk);
   }
+  const raw = Buffer.concat(chunks).toString('utf8');
   try { return raw ? JSON.parse(raw) : {}; } catch { throw new Error('JSON inválido'); }
 }
 
@@ -76,11 +80,12 @@ function authUser(req) {
   const token = h.startsWith('Bearer ') ? h.slice(7) : null;
   if (!token) return null;
   return db.prepare(`SELECT u.id, u.usuario, u.nombre FROM sesiones s
-                     JOIN usuarios u ON u.id = s.usuario_id WHERE s.token = ?`).get(token) || null;
+                     JOIN usuarios u ON u.id = s.usuario_id WHERE s.token = ? AND s.creado >= datetime('now', '-7 days')`).get(token) || null;
 }
 
 function newSession(userId) {
   const token = crypto.randomBytes(32).toString('hex');
+  db.prepare("DELETE FROM sesiones WHERE creado < datetime('now', '-7 days')").run();
   db.prepare('INSERT INTO sesiones (token, usuario_id) VALUES (?, ?)').run(token, userId);
   return token;
 }
@@ -93,10 +98,11 @@ async function api(req, res, url) {
     const { usuario, nombre, password } = await readBody(req);
     if (!usuario || !/^[a-zA-Z0-9_.-]{3,30}$/.test(usuario))
       return send(res, 400, { error: 'Usuario: 3–30 caracteres (letras, números, . _ -)' });
-    if (!password || password.length < 6)
-      return send(res, 400, { error: 'La contraseña debe tener al menos 6 caracteres' });
+    if (typeof password !== 'string' || password.length < 8 || password.length > 128)
+      return send(res, 400, { error: 'La contraseña debe tener entre 8 y 128 caracteres' });
     if (db.prepare('SELECT 1 FROM usuarios WHERE usuario = ?').get(usuario))
       return send(res, 409, { error: 'Ese usuario ya existe' });
+    if (typeof nombre !== 'undefined' && typeof nombre !== 'string') return send(res, 400, { error: 'Nombre inválido' });
     const salt = crypto.randomBytes(16).toString('hex');
     const info = db.prepare('INSERT INTO usuarios (usuario, nombre, hash, salt) VALUES (?, ?, ?, ?)')
       .run(usuario, (nombre || usuario).slice(0, 60), hashPassword(password, salt), salt);
@@ -106,9 +112,18 @@ async function api(req, res, url) {
 
   if (route === 'POST /api/login') {
     const { usuario, password } = await readBody(req);
+    const ip = req.socket.remoteAddress || 'local';
+    const attempt = loginAttempts.get(ip) || { count: 0, at: Date.now() };
+    if (Date.now() - attempt.at > 15 * 60_000) { attempt.count = 0; attempt.at = Date.now(); }
+    if (attempt.count >= 10) return send(res, 429, { error: 'Demasiados intentos. Prueba de nuevo en 15 minutos.' });
     const u = db.prepare('SELECT * FROM usuarios WHERE usuario = ?').get(usuario || '');
-    if (!u || hashPassword(password || '', u.salt) !== u.hash)
+    const candidate = typeof password === 'string' ? password : '';
+    const hashed = u ? hashPassword(candidate, u.salt) : hashPassword(candidate, '00000000000000000000000000000000');
+    if (!u || !crypto.timingSafeEqual(Buffer.from(hashed, 'hex'), Buffer.from(u.hash, 'hex'))) {
+      attempt.count++; loginAttempts.set(ip, attempt);
       return send(res, 401, { error: 'Usuario o contraseña incorrectos' });
+    }
+    loginAttempts.delete(ip);
     return send(res, 200, { token: newSession(u.id), usuario: { id: u.id, usuario: u.usuario, nombre: u.nombre } });
   }
 
@@ -158,12 +173,12 @@ async function api(req, res, url) {
 async function serveStatic(res, url) {
   let rel = decodeURIComponent(url.pathname);
   if (rel.endsWith('/')) rel += 'index.html';
-  const file = path.normalize(path.join(PUBLIC_DIR, rel));
-  if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
+  const file = path.resolve(PUBLIC_DIR, '.' + rel);
+  if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   try {
     const s = await stat(file);
     if (!s.isFile()) throw new Error();
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'strict-origin-when-cross-origin' });
     res.end(await readFile(file));
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

@@ -108,3 +108,16 @@ Flujo sugerido para el equipo: una rama por módulo (`feature/visor`, `feature/a
 - El modelo es esquemático; las proporciones y ubicaciones son aproximadas y sirven para fines didácticos.
 - Safari en iPhone no soporta WebXR para RA; por eso en iOS se usa AR Quick Look, que no muestra las animaciones.
 - Las simulaciones son representaciones didácticas, no modelos fisiológicos.
+
+
+## Mejoras versión 2.0 (para revisión antes de publicar)
+
+- Vistas de cámara **Frente / Perfil / Espalda**, botón de restablecimiento y atajos (`1`, `2`, `3`, `R`; `/` enfoca la búsqueda).
+- Buscador tolerante a tildes y capaz de encontrar estructuras también por función.
+- Menús móviles refinados, mensajes de estado accesibles, progreso de evaluación y exportación del historial a CSV.
+- Evaluaciones de localización limitadas a estructuras que realmente tienen geometría en el visor.
+- Más información sobre la naturaleza didáctica de las simulaciones.
+- Backend: sesiones con caducidad a los 7 días, límite simple de intentos de acceso, contraseña de al menos 8 caracteres y comprobación segura de hashes.
+- Se mantiene la **diferencia entre modo demo de GitHub Pages y modo servidor**: en modo demo no hay autenticación real ni ranking compartido.
+
+**Importante:** no publicar sin probar la web en escritorio y móvil. La RA depende del dispositivo, permisos de cámara, navegador y HTTPS. El servidor básico no está diseñado para exposición pública de alta demanda; las notas de un quiz se envían desde el cliente y no son certificación académica a prueba de manipulación.

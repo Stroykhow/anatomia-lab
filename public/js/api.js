@@ -36,6 +36,7 @@ export const api = {
       try { usuario = await req('GET', '/api/yo'); } catch { this._clear(); }
     }
     if (!online) {
+      token = null;
       usuario = store.get('anat_local_usuario', null);
     }
     return online;
@@ -59,7 +60,7 @@ export const api = {
   },
 
   _local({ usuario: u, nombre }) {
-    if (!u) throw new Error('Escribe un usuario');
+    if (!u || !/^[a-zA-Z0-9_.-]{3,30}$/.test(u)) throw new Error('Usuario: de 3 a 30 caracteres, sin espacios');
     usuario = { id: 0, usuario: u, nombre: nombre || u };
     store.set('anat_local_usuario', usuario);
     return usuario;
