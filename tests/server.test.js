@@ -13,7 +13,11 @@ const child = spawn(process.execPath, ['--no-warnings', 'server.js'], {
   env: {...process.env, PORT: String(port), ANATOMIA_DATA_DIR: temp},
   stdio: 'ignore'
 });
-after(() => { child.kill(); rmSync(temp, {recursive:true, force:true}); });
+after(async () => {
+  // En Windows el servidor deja la base de datos abierta: hay que esperar a que se cierre antes de borrar.
+  if (child.exitCode === null) { child.kill(); await new Promise((r) => child.once('exit', r)); }
+  rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+});
 
 async function waitServer() {
   for (let i=0;i<50;i++) {
