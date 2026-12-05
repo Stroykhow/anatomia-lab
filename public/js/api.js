@@ -1,3 +1,5 @@
+import { t } from './idioma.js';
+
 // Cliente del servidor. Si la página se abre sin el servidor (por ejemplo,
 // como demo estática), cambia a "modo local" y guarda todo en el navegador.
 
@@ -60,7 +62,7 @@ export const api = {
   },
 
   _local({ usuario: u, nombre }) {
-    if (!u || !/^[a-zA-Z0-9_.-]{3,30}$/.test(u)) throw new Error('Usuario: de 3 a 30 caracteres, sin espacios');
+    if (!u || !/^[a-zA-Z0-9_.-]{3,30}$/.test(u)) throw new Error(t('user.error.usuario'));
     usuario = { id: 0, usuario: u, nombre: nombre || u };
     store.set('anat_local_usuario', usuario);
     return usuario;

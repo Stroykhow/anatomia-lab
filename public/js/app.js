@@ -12,7 +12,7 @@ aplicarTraducciones();
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const fmt = (n, d = 1) => n.toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n, d = 1) => n.toLocaleString(idioma() === 'en' ? 'en-US' : 'es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -142,7 +142,7 @@ function buildOrganList(filter = '') {
       li.innerHTML = `<button type="button" class="organ-choice"><span class="dot" style="background:${s.color}"></span><span></span></button>`;
       li.querySelector('button span:last-child').textContent = e.nombre;
       li.querySelector('button').onclick = () => {
-        if (state.quiz?.modo === 'localizar') return toast('Termina la evaluación primero');
+        if (state.quiz?.modo === 'localizar') return toast(t('quiz.terminar'));
         state.visibles[e.sistema] = true;
         applyVisibility();
         select(id, { focus: true });
@@ -151,8 +151,8 @@ function buildOrganList(filter = '') {
       ul.appendChild(li);
     }
   }
-  $('#search-count').textContent = f ? `${count} ${count === 1 ? 'resultado' : 'resultados'}` : `${count} estructuras disponibles`;
-  if (!count) { const message = document.createElement('li'); message.className = 'empty-results'; message.textContent = 'No encontramos esa estructura. Prueba con otro nombre.'; ul.appendChild(message); }
+  $('#search-count').textContent = f ? t(count === 1 ? 'buscar.res1' : 'buscar.resN', { n: count }) : t('buscar.disp', { n: count });
+  if (!count) { const message = document.createElement('li'); message.className = 'empty-results'; message.textContent = t('buscar.sinres'); ul.appendChild(message); }
 }
 
 // =====================================================================
@@ -181,7 +181,7 @@ function applyIsolation() {
   }
   M.anim.flow.object.visible = !state.aislado;
   $('#btn-aislar').classList.toggle('on', state.aislado);
-  $('#btn-aislar').textContent = state.aislado ? 'Mostrar todo' : 'Aislar';
+  $('#btn-aislar').textContent = state.aislado ? t('explorar.mostrar') : t('explorar.aislar');
   $('#btn-aislar').setAttribute('aria-pressed', String(state.aislado));
 }
 
@@ -199,7 +199,7 @@ function select(id, { focus = false } = {}) {
   const e = ESTRUCTURAS[id], s = SISTEMAS[e.sistema];
   $('#info-empty').hidden = true; $('#info').hidden = false;
   const badge = $('#info-sistema');
-  badge.innerHTML = `<span class="dot" style="width:8px;height:8px;border-radius:50%;background:${s.color}"></span>Sistema ${s.nombre.toLowerCase()}`;
+  badge.innerHTML = `<span class="dot" style="width:8px;height:8px;border-radius:50%;background:${s.color}"></span>${t('explorar.sistema', { s: s.nombre.toLowerCase() })}`;
   badge.style.background = `${s.color}2b`;
   $('#info-nombre').textContent = e.nombre;
   $('#info-funcion').textContent = e.funcion;
@@ -331,7 +331,7 @@ $('#btn-digest').onclick = () => {
   s.digest = !s.digest;
   if (s.digest && s.digestT >= 1) s.digestT = 0;
   state.visibles.digestivo = true; applyVisibility();
-  $('#btn-digest').textContent = s.digest ? 'Pausar' : 'Continuar';
+  $('#btn-digest').textContent = s.digest ? t('sim.pausar') : t('sim.continuar');
 };
 
 let lastFase = '', lastResp = '';
@@ -375,15 +375,15 @@ function stepSimulations(dt) {
       if (s.etapa >= 0) setEmissive(d.stages[s.etapa].id, null);
       s.etapa = -1;
       d.bolus.visible = false;
-      $('#r-etapa').textContent = 'Eliminación (recto)';
-      $('#r-tiempo').textContent = 'Total: 1 a 3 días';
-      $('#btn-digest').textContent = 'Repetir';
+      $('#r-etapa').textContent = t('sim.eliminacion');
+      $('#r-tiempo').textContent = t('sim.total');
+      $('#btn-digest').textContent = t('sim.repetir');
     }
   }
   if (state.modo === 'simular') {
-    const fase = sist > 0 ? 'Sístole' : 'Diástole';
+    const fase = sist > 0 ? t('sim.sistole') : t('sim.diastole');
     if (fase !== lastFase) { $('#r-fase').textContent = fase; lastFase = fase; }
-    const resp = q < 0.4 ? 'Inspiración' : 'Espiración';
+    const resp = q < 0.4 ? t('sim.inspiracion') : t('sim.espiracion');
     if (resp !== lastResp) { $('#r-resp').textContent = resp; lastResp = resp; }
   }
 }
@@ -394,22 +394,22 @@ function stepSimulations(dt) {
 function showQuizSetup() {
   if (state.quiz) return;
   $('#quiz-setup').hidden = false; $('#quiz-run').hidden = true; $('#quiz-end').hidden = true;
-  $('#quiz-login-hint').textContent = api.usuario ? `Los resultados se guardarán como ${api.usuario.nombre}.`
-    : api.online ? 'Inicia sesión para que tus resultados queden registrados.' : 'Modo demo: los resultados se guardan en este navegador.';
+  $('#quiz-login-hint').textContent = api.usuario ? t('quiz.guardaComo', { n: api.usuario.nombre })
+    : api.online ? t('quiz.inicia') : t('quiz.demo');
 }
 
 function buildQuestions(modo, sistema) {
   const all = Object.entries(ESTRUCTURAS);
   if (modo === 'localizar') {
     const pool = all.filter(([id, e]) => registry[id]?.meshes?.length && (sistema === 'todos' ? e.sistema !== 'muscular' && id !== 'hipofisis' : e.sistema === sistema)).map(([id]) => id);
-    return shuffle(pool).slice(0, 10).map((id) => ({ tipo: 'localizar', id, texto: `Toca en el modelo: ${ESTRUCTURAS[id].nombre}` }));
+    return shuffle(pool).slice(0, 10).map((id) => ({ tipo: 'localizar', id, texto: t('quiz.toca', { n: ESTRUCTURAS[id].nombre }) }));
   }
   const pool = all.filter(([, e]) => sistema === 'todos' || e.sistema === sistema);
   const gen = pool.map(([id, e]) => {
     let otros = pool.filter(([o]) => o !== id);
     if (otros.length < 3) otros = all.filter(([o]) => o !== id);
     const opciones = shuffle([e.nombre, ...shuffle(otros.map(([, x]) => x.nombre)).slice(0, 3)]);
-    return { tipo: 'opcion', id, texto: `¿Qué estructura cumple esta función? «${e.corta}»`, opciones, correcta: opciones.indexOf(e.nombre) };
+    return { tipo: 'opcion', id, texto: t('quiz.funcion', { f: e.corta }), opciones, correcta: opciones.indexOf(e.nombre) };
   });
   const extra = PREGUNTAS_EXTRA.filter((p) => sistema === 'todos' || p.sistema === sistema).map((p) => {
     const opciones = shuffle([...p.o]);
@@ -421,9 +421,9 @@ function buildQuestions(modo, sistema) {
 function startQuiz() {
   const modo = $('#q-modo').value, sistema = $('#q-sistema').value;
   const preguntas = buildQuestions(modo, sistema);
-  if (!preguntas.length) return toast('No hay preguntas para ese sistema');
+  if (!preguntas.length) return toast(t('quiz.nohay'));
   select(null);
-  toast(`Evaluación de ${preguntas.length} preguntas`);
+  toast(t('quiz.inicio', { n: preguntas.length }));
   if (modo === 'localizar') {
     for (const k of Object.keys(state.visibles)) {
       state.visibles[k] = k === 'piel' ? state.visibles.piel : sistema === 'todos' ? k !== 'muscular' : k === sistema;
@@ -440,8 +440,8 @@ function startQuiz() {
 function showQuestion() {
   const Q = state.quiz, p = Q.preguntas[Q.i];
   Q.respondida = false;
-  $('#q-num').textContent = `Pregunta ${Q.i + 1} de ${Q.preguntas.length}`;
-  $('#q-score').textContent = `${Q.puntaje} correctas`;
+  $('#q-num').textContent = t('quiz.num', { i: Q.i + 1, n: Q.preguntas.length });
+  $('#q-score').textContent = t('quiz.correctas', { n: Q.puntaje });
   $('#q-prog').style.width = `${(Q.i / Q.preguntas.length) * 100}%`;
   $('#q-prog').parentElement.setAttribute('role', 'progressbar');
   $('#q-prog').parentElement.setAttribute('aria-valuemin', '0');
@@ -467,10 +467,10 @@ function registrar(correcta, extra = {}) {
   Q.respondida = true;
   if (correcta) Q.puntaje++;
   Q.detalle.push({ pregunta: p.texto, correcta, ...extra });
-  $('#q-score').textContent = `${Q.puntaje} correctas`;
+  $('#q-score').textContent = t('quiz.correctas', { n: Q.puntaje });
   $('#q-prog').parentElement.setAttribute('aria-valuenow', String(Q.i + 1));
   $('#btn-q-next').hidden = false; $('#btn-q-skip').hidden = true;
-  $('#btn-q-next').textContent = Q.i + 1 < Q.preguntas.length ? 'Siguiente →' : 'Ver resultado';
+  $('#btn-q-next').textContent = Q.i + 1 < Q.preguntas.length ? t('quiz.siguiente') : t('quiz.ver');
 }
 
 function answerOption(idx) {
@@ -482,7 +482,7 @@ function answerOption(idx) {
     if (i === p.correcta) b.classList.add('ok');
     else if (i === idx) b.classList.add('bad');
   });
-  feedback(ok, ok ? '¡Correcto!' : `Incorrecto. Era: ${p.opciones[p.correcta]}`);
+  feedback(ok, ok ? t('quiz.correcto') : t('quiz.incorrecto', { r: p.opciones[p.correcta] }));
   registrar(ok);
   if (p.id) { state.visibles[ESTRUCTURAS[p.id].sistema] = true; applyVisibility(); flash(p.id, 0x06d6a0); }
 }
@@ -493,7 +493,7 @@ function quizLocate(id) {
   const ok = id === p.id;
   flash(p.id, 0x06d6a0);
   if (!ok) flash(id, 0xef476f);
-  feedback(ok, ok ? '¡Correcto!' : `Tocaste: ${ESTRUCTURAS[id]?.nombre}. La respuesta está en verde.`);
+  feedback(ok, ok ? t('quiz.correcto') : t('quiz.tocaste', { n: ESTRUCTURAS[id]?.nombre }));
   registrar(ok, { tocado: id });
 }
 
@@ -525,15 +525,14 @@ async function finishQuiz() {
   state.quiz = null;
   $('#quiz-run').hidden = true; $('#quiz-end').hidden = false;
   $('#q-final').textContent = `${Q.puntaje}/${total}`;
-  $('#q-final-msg').textContent = pct >= 90 ? '¡Excelente! Dominas este sistema.' : pct >= 70 ? 'Muy bien, vas por buen camino.'
-    : pct >= 50 ? 'Aprobado, pero repasa en el modo Explorar.' : 'A repasar: explora las estructuras y vuelve a intentarlo.';
+  $('#q-final-msg').textContent = t(pct >= 90 ? 'quiz.r90' : pct >= 70 ? 'quiz.r70' : pct >= 50 ? 'quiz.r50' : 'quiz.r0');
   $('#q-prog').style.width = '100%';
   const saved = $('#q-saved');
-  if (api.online && !api.usuario) { saved.textContent = 'Inicia sesión para guardar tus resultados.'; return; }
+  if (api.online && !api.usuario) { saved.textContent = t('quiz.guardar.login'); return; }
   try {
     await api.guardarResultado({ modo: Q.modo, sistema: Q.sistema, puntaje: Q.puntaje, total, duracion_s, detalle: Q.detalle });
-    saved.textContent = api.online ? 'Resultado guardado en el servidor.' : 'Resultado guardado en este navegador (modo demo).';
-  } catch (e) { saved.textContent = `No se pudo guardar: ${e.message}`; }
+    saved.textContent = api.online ? t('quiz.guardado.srv') : t('quiz.guardado.local');
+  } catch (e) { saved.textContent = t('quiz.noguardo', { e: e.message }); }
 }
 
 function endQuiz(silent) {
@@ -553,31 +552,31 @@ $('#btn-q-again').onclick = () => { $('#quiz-end').hidden = true; showQuizSetup(
 async function renderProgreso() {
   const u = api.usuario;
   $('#prog-user').innerHTML = u
-    ? `<p><b>${escapeHtml(u.nombre)}</b> <span class="muted">(${escapeHtml(u.usuario)})</span></p><button class="btn" id="btn-logout">Cerrar sesión</button>`
-    : `<p class="muted">${api.online ? 'No has iniciado sesión.' : 'Modo demo sin servidor.'}</p><button class="btn btn-accent" id="btn-login2">Iniciar sesión</button>`;
+    ? `<p><b>${escapeHtml(u.nombre)}</b> <span class="muted">(${escapeHtml(u.usuario)})</span></p><button class="btn" id="btn-logout">${t('prog.logout')}</button>`
+    : `<p class="muted">${api.online ? t('prog.nologin') : t('prog.demo')}</p><button class="btn btn-accent" id="btn-login2">${t('top.login')}</button>`;
   $('#btn-logout')?.addEventListener('click', async () => { await api.logout(); updateUserButton(); renderProgreso(); });
   $('#btn-login2')?.addEventListener('click', () => openUserDialog());
   let rows = [];
   try { rows = await api.resultados(); } catch { /* sin sesión */ }
   const tb = $('#prog-table');
-  tb.innerHTML = rows.length ? '' : '<tr><td colspan="4" class="muted">Aún no hay intentos. Ve a «Evaluar».</td></tr>';
+  tb.innerHTML = rows.length ? '' : `<tr><td colspan="4" class="muted">${t('prog.vacio')}</td></tr>`;
   rows.forEach((r) => {
     const tr = document.createElement('tr');
-    const values = [String(r.fecha || '').slice(5, 16), r.modo === 'localizar' ? 'Localizar' : 'Preguntas', SISTEMAS[r.sistema]?.nombre || 'Todos', `${r.puntaje}/${r.total}`];
+    const values = [String(r.fecha || '').slice(5, 16), r.modo === 'localizar' ? t('prog.localizar') : t('prog.preguntas'), SISTEMAS[r.sistema]?.nombre || t('quiz.todos'), `${r.puntaje}/${r.total}`];
     values.forEach((value) => { const td = document.createElement('td'); td.textContent = value; tr.appendChild(td); });
     tb.appendChild(tr);
   });
   const tot = rows.reduce((a, r) => a + r.total, 0), ok = rows.reduce((a, r) => a + r.puntaje, 0);
   window.anatomiaUltimosResultados = rows;
   $('#btn-export-progress').disabled = !rows.length;
-  $('#prog-stats').innerHTML = `<div><small>Intentos</small><b>${rows.length}</b></div>
-    <div><small>Acierto promedio</small><b>${tot ? Math.round((ok / tot) * 100) : 0} %</b></div>`;
+  $('#prog-stats').innerHTML = `<div><small>${t('prog.nintentos')}</small><b>${rows.length}</b></div>
+    <div><small>${t('prog.promedio')}</small><b>${tot ? Math.round((ok / tot) * 100) : 0} %</b></div>`;
   const rk = $('#ranking');
-  if (!api.online) { rk.innerHTML = '<li class="muted">Disponible con el servidor en funcionamiento.</li>'; return; }
+  if (!api.online) { rk.innerHTML = `<li class="muted">${t('prog.sinservidor')}</li>`; return; }
   try {
     const rank = await api.ranking();
-    rk.innerHTML = rank.length ? rank.map((r) => `<li><b>${escapeHtml(r.nombre)}</b> — ${r.promedio} % <span class="muted">(${r.intentos} intentos)</span></li>`).join('')
-      : '<li class="muted">Todavía no hay resultados.</li>';
+    rk.innerHTML = rank.length ? rank.map((r) => `<li><b>${escapeHtml(r.nombre)}</b> — ${r.promedio} % <span class="muted">(${t('prog.rk.intentos', { n: r.intentos })})</span></li>`).join('')
+      : `<li class="muted">${t('prog.rk.vacio')}</li>`;
   } catch { rk.innerHTML = ''; }
 }
 
@@ -594,18 +593,18 @@ function openUserDialog() {
   $('#dlg-user').showModal();
 }
 function syncUserDialog() {
-  $('#dlg-user-title').textContent = registroMode ? 'Crear cuenta' : 'Iniciar sesión';
+  $('#dlg-user-title').textContent = registroMode ? t('user.crear') : t('top.login');
   $('#lbl-nombre').hidden = !registroMode;
-  $('#btn-submit-user').textContent = registroMode ? 'Registrarme' : 'Entrar';
+  $('#btn-submit-user').textContent = registroMode ? t('user.registrarme') : t('user.entrar');
   $('#form-user').elements.password.minLength = registroMode ? 8 : 6;
-  $('#btn-switch-user').textContent = registroMode ? 'Ya tengo cuenta' : 'Crear cuenta';
+  $('#btn-switch-user').textContent = registroMode ? t('user.tengo') : t('user.crear');
 }
 function updateUserButton() {
   $('#btn-user').textContent = api.usuario ? api.usuario.nombre.split(' ')[0] : t('top.login');
 }
 $('#btn-export-progress').onclick = () => {
   const rows = window.anatomiaUltimosResultados || [];
-  if (!rows.length) return toast('Todavía no hay resultados para exportar');
+  if (!rows.length) return toast(t('prog.exportar.vacio'));
   const cols = ['fecha', 'modo', 'sistema', 'puntaje', 'total', 'duracion_s'];
   const csv = [cols.join(';'), ...rows.map((r) => cols.map((col) => `"${String(r[col] ?? '').replaceAll('\"', '\"\"')}"`).join(';'))].join('\r\n');
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
@@ -624,7 +623,7 @@ $('#form-user').addEventListener('submit', async (e) => {
     $('#dlg-user').close();
     e.target.reset();
     updateUserButton();
-    toast(`Bienvenido, ${u.nombre}`);
+    toast(t('user.bienvenido', { n: u.nombre }));
     if (state.modo === 'progreso') renderProgreso();
     if (state.modo === 'evaluar') showQuizSetup();
   } catch (err) { $('#dlg-error').textContent = err.message; }
@@ -660,9 +659,9 @@ function toggleSystemPanel() {
 $('#btn-toggle-left').onclick = toggleSystemPanel;
 $('#btn-close-left').onclick = closeSystemPanel;
 $('#panel-scrim').onclick = closeSystemPanel;
-$('#btn-reset-view').onclick = () => { if (state.quiz) return; select(null); encuadreInicial(); onResize(); toast('Vista general restaurada'); };
+$('#btn-reset-view').onclick = () => { if (state.quiz) return; select(null); encuadreInicial(); onResize(); toast(t('vista.restaurada')); };
 function presetCamara(preset) {
-  if (state.quiz?.modo === 'localizar' || renderer.xr.isPresenting) return toast('Termina la evaluación primero');
+  if (state.quiz?.modo === 'localizar' || renderer.xr.isPresenting) return toast(t('quiz.terminar'));
   state.tween = null;
   const centro = controls.target.clone();
   const d = THREE.MathUtils.clamp(camera.position.distanceTo(centro), 0.55, 5);
@@ -685,10 +684,10 @@ window.addEventListener('resize', () => { if (!esPantallaAngosta()) closeSystemP
 
 let toastTimer;
 function toast(msg) {
-  const t = $('#toast');
-  t.textContent = msg; t.hidden = false;
+  const caja = $('#toast');
+  caja.textContent = msg; caja.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+  toastTimer = setTimeout(() => { caja.hidden = true; }, 2600);
 }
 
 // =====================================================================
@@ -736,10 +735,10 @@ function buildARModel(soloId) {
 
 function startAR(soloId = null) {
   if (soloId && !registry[soloId]) return;
-  if (arSupport.webxr) return startWebXR(soloId).catch((e) => { $('#ar-overlay').hidden = true; toast(`No se pudo iniciar RA: ${e.message}`); });
-  if (arSupport.quicklook) return openQuickLook(soloId).catch((e) => toast(`No se pudo generar el modelo: ${e.message}`));
+  if (arSupport.webxr) return startWebXR(soloId).catch((e) => { $('#ar-overlay').hidden = true; toast(t('ra.error.iniciar', { e: e.message })); });
+  if (arSupport.quicklook) return openQuickLook(soloId).catch((e) => toast(t('ra.error.modelo', { e: e.message })));
   if (window.isSecureContext && navigator.mediaDevices?.getUserMedia && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
-    return startCameraAR(soloId).catch((e) => { stopCameraAR(); showARDialog(soloId, `No se pudo abrir la cámara (${e.message}).`); });
+    return startCameraAR(soloId).catch((e) => { stopCameraAR(); showARDialog(soloId, t('ra.error.camara', { e: e.message })); });
   }
   showARDialog(soloId);
 }
@@ -767,7 +766,7 @@ function download(blob, name) {
 }
 
 async function openQuickLook(soloId) {
-  toast('Generando modelo para AR Quick Look…');
+  toast(t('ra.quicklook'));
   const model = buildARModel(soloId);
   const ex = new USDZExporter();
   const data = ex.parseAsync ? await ex.parseAsync(model) : await ex.parse(model);
@@ -804,8 +803,8 @@ async function startWebXR(soloId) {
   ar = { session, model, solo: !!soloId, hitSource: null, anchor: null, placed: false, wantPlace: true, t0: performance.now(), real: false };
   const viewer = await session.requestReferenceSpace('viewer');
   ar.hitSource = await session.requestHitTestSource({ space: viewer });
-  $('#ar-hint').textContent = 'Apunta la cámara hacia el piso o una mesa…';
-  $('#ar-scale').textContent = 'Tamaño real';
+  $('#ar-hint').textContent = t('ra.hint.piso');
+  $('#ar-scale').textContent = t('ra.real');
   session.addEventListener('select', () => { ar.wantPlace = true; });
   session.addEventListener('end', () => {
     ar.hitSource?.cancel?.();
@@ -838,7 +837,7 @@ function stepWebXR(frame) {
     ar.model.visible = true;
     hits[0].createAnchor?.().then((a) => { if (ar) ar.anchor = a; }).catch(() => {});
     ar.placed = true; ar.wantPlace = false;
-    $('#ar-hint').textContent = 'Listo: el modelo queda fijo ahí. Camina a su alrededor · toca la pantalla para moverlo';
+    $('#ar-hint').textContent = t('ra.hint.listo');
   } else if (!ar.placed && performance.now() - ar.t0 > 5000) {
     // Si no encuentra superficie, lo deja flotando 1,2 m al frente, fijo en el espacio
     const cam = renderer.xr.getCamera();
@@ -848,7 +847,7 @@ function stepWebXR(frame) {
     faceOrigin(ar.model, camPos);
     ar.model.visible = true;
     ar.placed = true; ar.wantPlace = false;
-    $('#ar-hint').textContent = 'No se detectó superficie: el modelo quedó flotando al frente. Toca la pantalla apuntando al piso para apoyarlo';
+    $('#ar-hint').textContent = t('ra.hint.flota');
   }
   // Mantener el modelo pegado a su ancla (corrige la deriva del seguimiento)
   if (ar.anchor && frame.trackedAnchors?.has(ar.anchor)) {
@@ -873,7 +872,7 @@ function onOrient(e) { if (cam && e.alpha != null) cam.orient = { alpha: e.alpha
 
 async function startCameraAR(soloId) {
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    if ((await DeviceOrientationEvent.requestPermission()) !== 'granted') throw new Error('permiso de movimiento denegado');
+    if ((await DeviceOrientationEvent.requestPermission()) !== 'granted') throw new Error(t('ra.permiso'));
   }
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
   const video = document.createElement('video');
@@ -893,8 +892,8 @@ async function startCameraAR(soloId) {
   camera.clearViewOffset();
   window.addEventListener('deviceorientation', onOrient);
   $('#ar-overlay').hidden = false;
-  $('#ar-scale').textContent = cam.real ? 'Tamaño mesa' : 'Tamaño real';
-  $('#ar-hint').textContent = 'Apunta la cámara hacia donde quieres ver el modelo…';
+  $('#ar-scale').textContent = cam.real ? t('ra.mesa') : t('ra.real');
+  $('#ar-hint').textContent = t('ra.hint.donde');
   onResize(true);
 }
 
@@ -910,7 +909,7 @@ function placeCameraModel() {
   faceOrigin(m, new THREE.Vector3());
   m.visible = true;
   cam.placed = true;
-  $('#ar-hint').textContent = cam.orient ? 'Gira el celular: el modelo se queda en su lugar' : 'Este dispositivo no tiene giroscopio: el modelo queda fijo en pantalla';
+  $('#ar-hint').textContent = cam.orient ? t('ra.hint.gira') : t('ra.hint.sinGiro');
 }
 
 function stepCameraAR() {
@@ -937,7 +936,7 @@ function stopCameraAR() {
 $('.ar-buttons').addEventListener('beforexrselect', (e) => e.preventDefault());
 $('#ar-exit').onclick = () => { if (ar) ar.session.end(); else stopCameraAR(); };
 $('#ar-recenter').onclick = () => {
-  if (ar) { ar.wantPlace = true; ar.placed = false; ar.t0 = performance.now(); $('#ar-hint').textContent = 'Apunta al piso o a una mesa…'; }
+  if (ar) { ar.wantPlace = true; ar.placed = false; ar.t0 = performance.now(); $('#ar-hint').textContent = t('ra.hint.apunta'); }
   else if (cam) placeCameraModel();
 };
 $('#ar-scale').onclick = () => {
@@ -946,7 +945,7 @@ $('#ar-scale').onclick = () => {
   s.real = !s.real;
   if (ar) ar.model.scale.setScalar(ar.real ? 1 : ar.model.userData.baseScale);
   else placeCameraModel();
-  $('#ar-scale').textContent = s.real ? 'Tamaño mesa' : 'Tamaño real';
+  $('#ar-scale').textContent = s.real ? t('ra.mesa') : t('ra.real');
 };
 
 // =====================================================================

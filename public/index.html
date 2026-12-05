@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f8fb">
   <meta name="color-scheme" content="light">
   <meta name="description" content="Explora la anatomía humana en 3D, aprende con simulaciones y evalúa tus conocimientos en AnatomíaLab.">
-  <title>Laboratorio Virtual de Anatomía</title>
+  <title data-i18n="pagina.titulo">Laboratorio Virtual de Anatomía</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/estilos.css">
@@ -39,30 +39,30 @@
   </header>
 
   <main>
-    <div id="viewport" aria-label="Visor anatómico tridimensional"></div>
-    <div class="viewport-guide" id="viewport-guide" aria-hidden="true"><span class="guide-dot"></span> Modelo interactivo 3D <span class="guide-divider">·</span> Arrastra para girar <span class="guide-divider">·</span> Pellizca para acercar</div>
-    <div class="camera-toolbar" aria-label="Orientación de cámara">
-      <button type="button" class="camera-preset active" data-camera="frente" aria-pressed="true">Frente</button>
-      <button type="button" class="camera-preset" data-camera="perfil" aria-pressed="false">Perfil</button>
-      <button type="button" class="camera-preset" data-camera="espalda" aria-pressed="false">Espalda</button>
+    <div id="viewport" aria-label="Visor anatómico tridimensional" data-i18n-aria="visor.aria"></div>
+    <div class="viewport-guide" id="viewport-guide" aria-hidden="true"><span class="guide-dot"></span> <span data-i18n="visor.guia">Modelo interactivo 3D</span> <span class="guide-divider">·</span> <span data-i18n="visor.girar">Arrastra para girar</span> <span class="guide-divider">·</span> <span data-i18n="visor.acercar">Pellizca para acercar</span></div>
+    <div class="camera-toolbar" aria-label="Orientación de cámara" data-i18n-aria="camara.aria">
+      <button type="button" class="camera-preset active" data-camera="frente" aria-pressed="true" data-i18n="camara.frente">Frente</button>
+      <button type="button" class="camera-preset" data-camera="perfil" aria-pressed="false" data-i18n="camara.perfil">Perfil</button>
+      <button type="button" class="camera-preset" data-camera="espalda" aria-pressed="false" data-i18n="camara.espalda">Espalda</button>
     </div>
-    <button type="button" id="btn-reset-view" class="view-reset" title="Volver a la vista general del cuerpo" aria-label="Restablecer vista del modelo">↺ <span>Vista general</span></button>
+    <button type="button" id="btn-reset-view" class="view-reset" title="Volver a la vista general del cuerpo" aria-label="Restablecer vista del modelo" data-i18n-title="vista.titulo" data-i18n-aria="vista.aria">↺ <span data-i18n="vista.general">Vista general</span></button>
     <div id="tooltip" class="tooltip" hidden></div>
-    <div id="loading" class="loading" role="status" aria-live="polite">Cargando modelo 3D…</div>
+    <div id="loading" class="loading" role="status" aria-live="polite" data-i18n="visor.cargando">Cargando modelo 3D…</div>
 
     <!-- Panel izquierdo: sistemas y buscador -->
     <div class="panel-scrim" id="panel-scrim" hidden></div>
-    <aside class="panel left" id="panel-left" aria-label="Selector de sistemas y estructuras">
-      <div class="mobile-panel-head"><strong>Explorar sistemas</strong><button id="btn-close-left" type="button" aria-label="Cerrar panel de sistemas">✕</button></div>
-      <h3>Sistemas</h3>
+    <aside class="panel left" id="panel-left" aria-label="Selector de sistemas y estructuras" data-i18n-aria="izq.aria">
+      <div class="mobile-panel-head"><strong data-i18n="izq.titulo">Explorar sistemas</strong><button id="btn-close-left" type="button" aria-label="Cerrar panel de sistemas" data-i18n-aria="izq.cerrar">✕</button></div>
+      <h3 data-i18n="izq.sistemas">Sistemas</h3>
       <div id="system-list" class="system-list"></div>
       <label class="row skin-row">
-        <span>Piel</span>
+        <span data-i18n="izq.piel">Piel</span>
         <input type="range" id="skin-opacity" min="0" max="0.5" step="0.02" value="0.12">
       </label>
-      <h3>Estructuras</h3>
-      <label class="search-label" for="search">Buscar estructuras</label>
-      <input type="search" id="search" placeholder="Ej. corazón, hígado, fémur" autocomplete="off" aria-describedby="search-count">
+      <h3 data-i18n="izq.estructuras">Estructuras</h3>
+      <label class="search-label" for="search" data-i18n="izq.buscar">Buscar estructuras</label>
+      <input type="search" id="search" placeholder="Ej. corazón, hígado, fémur" data-i18n-placeholder="izq.buscar.ej" autocomplete="off" aria-describedby="search-count">
       <p id="search-count" class="search-count" role="status" aria-live="polite"></p>
       <ul id="organ-list" class="organ-list"></ul>
     </aside>
@@ -72,58 +72,58 @@
       <section data-panel="explorar">
         <div id="info-empty" class="empty">
           <div class="empty-icon">+</div>
-          <p><b>Toca un órgano</b> para ver su nombre, su función y un dato curioso.</p>
-          <p class="muted">Arrastra para rotar · rueda o pellizco para acercar · clic derecho para desplazar.</p>
+          <p data-i18n-html="explorar.vacio"><b>Toca un órgano</b> para ver su nombre, su función y un dato curioso.</p>
+          <p class="muted" data-i18n="explorar.ayuda">Arrastra para rotar · rueda o pellizco para acercar · clic derecho para desplazar.</p>
         </div>
         <div id="info" hidden>
           <span id="info-sistema" class="badge"></span>
           <h2 id="info-nombre"></h2>
           <p id="info-funcion"></p>
-          <div class="fact"><b>¿Sabías que…?</b><p id="info-dato"></p></div>
+          <div class="fact"><b data-i18n="explorar.sabias">¿Sabías que…?</b><p id="info-dato"></p></div>
           <div class="btn-row">
-            <button id="btn-aislar" class="btn">Aislar</button>
-            <button id="btn-leer" class="btn">Escuchar</button>
-            <button id="btn-ar-organo" class="btn">Ver en RA</button>
+            <button id="btn-aislar" class="btn" data-i18n="explorar.aislar">Aislar</button>
+            <button id="btn-leer" class="btn" data-i18n="explorar.escuchar">Escuchar</button>
+            <button id="btn-ar-organo" class="btn" data-i18n="top.ra">Ver en RA</button>
           </div>
         </div>
       </section>
 
       <section data-panel="simular" hidden>
         <div class="presets">
-          <button class="btn" data-preset="sueno">Sueño</button>
-          <button class="btn" data-preset="reposo">Reposo</button>
-          <button class="btn" data-preset="ejercicio">Ejercicio</button>
+          <button class="btn" data-preset="sueno" data-i18n="sim.sueno">Sueño</button>
+          <button class="btn" data-preset="reposo" data-i18n="sim.reposo">Reposo</button>
+          <button class="btn" data-preset="ejercicio" data-i18n="sim.ejercicio">Ejercicio</button>
         </div>
         <div class="card">
-          <h4>Ciclo cardíaco</h4>
-          <label>Frecuencia cardíaca: <b id="v-bpm">72</b> lpm
+          <h4 data-i18n="sim.cardiaco">Ciclo cardíaco</h4>
+          <label><span data-i18n="sim.fc">Frecuencia cardíaca:</span> <b id="v-bpm">72</b> <span data-i18n="sim.lpm">lpm</span>
             <input type="range" id="s-bpm" min="40" max="190" value="72"></label>
-          <label>Volumen sistólico: <b id="v-vs">70</b> mL
+          <label><span data-i18n="sim.vs">Volumen sistólico:</span> <b id="v-vs">70</b> mL
             <input type="range" id="s-vs" min="40" max="130" value="70"></label>
           <div class="readout">
-            <div><small>Fase</small><b id="r-fase">Diástole</b></div>
-            <div><small>Gasto cardíaco</small><b id="r-gc">5,0 L/min</b></div>
+            <div><small data-i18n="sim.fase">Fase</small><b id="r-fase" data-i18n="sim.diastole">Diástole</b></div>
+            <div><small data-i18n="sim.gc">Gasto cardíaco</small><b id="r-gc">5,0 L/min</b></div>
           </div>
-          <p class="muted small">Simulación educativa orientativa; no sirve para diagnóstico. GC = FC × VS. Las partículas rojas (arterias) y azules (venas) aceleran con el pulso.</p>
+          <p class="muted small" data-i18n="sim.nota.corazon">Simulación educativa orientativa; no sirve para diagnóstico. GC = FC × VS. Las partículas rojas (arterias) y azules (venas) aceleran con el pulso.</p>
         </div>
         <div class="card">
-          <h4>Ventilación</h4>
-          <label>Frecuencia respiratoria: <b id="v-fr">14</b> rpm
+          <h4 data-i18n="sim.ventilacion">Ventilación</h4>
+          <label><span data-i18n="sim.fr">Frecuencia respiratoria:</span> <b id="v-fr">14</b> <span data-i18n="sim.rpm">rpm</span>
             <input type="range" id="s-fr" min="6" max="40" value="14"></label>
-          <label>Volumen corriente: <b id="v-vt">0,50</b> L
+          <label><span data-i18n="sim.vc">Volumen corriente:</span> <b id="v-vt">0,50</b> L
             <input type="range" id="s-vt" min="0.3" max="2" step="0.05" value="0.5"></label>
           <div class="readout">
-            <div><small>Fase</small><b id="r-resp">Espiración</b></div>
-            <div><small>Volumen minuto</small><b id="r-vm">7,0 L/min</b></div>
+            <div><small data-i18n="sim.fase">Fase</small><b id="r-resp" data-i18n="sim.espiracion">Espiración</b></div>
+            <div><small data-i18n="sim.vm">Volumen minuto</small><b id="r-vm">7,0 L/min</b></div>
           </div>
-          <p class="muted small">Simulación educativa orientativa. VM = FR × VC. Observa cómo baja el diafragma en la inspiración.</p>
+          <p class="muted small" data-i18n="sim.nota.resp">Simulación educativa orientativa. VM = FR × VC. Observa cómo baja el diafragma en la inspiración.</p>
         </div>
         <div class="card">
-          <h4>Recorrido del alimento</h4>
-          <div class="btn-row"><button id="btn-digest" class="btn btn-accent">Iniciar</button></div>
+          <h4 data-i18n="sim.digestion">Recorrido del alimento</h4>
+          <div class="btn-row"><button id="btn-digest" class="btn btn-accent" data-i18n="sim.iniciar">Iniciar</button></div>
           <div class="readout one">
-            <div><small>Etapa</small><b id="r-etapa">—</b></div>
-            <div><small>Tiempo real aprox.</small><b id="r-tiempo">—</b></div>
+            <div><small data-i18n="sim.etapa">Etapa</small><b id="r-etapa">—</b></div>
+            <div><small data-i18n="sim.tiempo">Tiempo real aprox.</small><b id="r-tiempo">—</b></div>
           </div>
           <div class="progress"><div id="p-digest"></div></div>
         </div>
@@ -131,91 +131,91 @@
 
       <section data-panel="evaluar" hidden>
         <div id="quiz-setup">
-          <h3>Evaluación</h3>
-          <label>Modo
+          <h3 data-i18n="quiz.titulo">Evaluación</h3>
+          <label><span data-i18n="quiz.modo">Modo</span>
             <select id="q-modo">
-              <option value="localizar">Localiza la estructura en 3D</option>
-              <option value="preguntas">Preguntas de selección múltiple</option>
+              <option value="localizar" data-i18n="quiz.localizar">Localiza la estructura en 3D</option>
+              <option value="preguntas" data-i18n="quiz.preguntas">Preguntas de selección múltiple</option>
             </select></label>
-          <label>Sistema
-            <select id="q-sistema"><option value="todos">Todos</option></select></label>
-          <button id="btn-quiz" class="btn btn-accent wide">Comenzar evaluación</button>
+          <label><span data-i18n="quiz.sistema">Sistema</span>
+            <select id="q-sistema"><option value="todos" data-i18n="quiz.todos">Todos</option></select></label>
+          <button id="btn-quiz" class="btn btn-accent wide" data-i18n="quiz.comenzar">Comenzar evaluación</button>
           <p id="quiz-login-hint" class="muted small"></p>
         </div>
         <div id="quiz-run" hidden>
           <div class="quiz-head"><span id="q-num"></span><span id="q-score"></span><span id="q-time"></span></div>
-          <div class="progress" aria-label="Progreso del cuestionario"><div id="q-prog"></div></div>
+          <div class="progress" aria-label="Progreso del cuestionario" data-i18n-aria="quiz.progreso.aria"><div id="q-prog"></div></div>
           <h3 id="q-text"></h3>
           <div id="q-options" class="options"></div>
           <p id="q-feedback" class="feedback"></p>
-          <button id="btn-q-next" class="btn wide" hidden>Siguiente →</button>
-          <button id="btn-q-skip" class="btn btn-ghost wide">Saltar</button>
+          <button id="btn-q-next" class="btn wide" hidden data-i18n="quiz.siguiente">Siguiente →</button>
+          <button id="btn-q-skip" class="btn btn-ghost wide" data-i18n="quiz.saltar">Saltar</button>
         </div>
         <div id="quiz-end" hidden>
           <div class="score-big" id="q-final"></div>
           <p id="q-final-msg"></p>
           <p id="q-saved" class="muted small"></p>
-          <button id="btn-q-again" class="btn btn-accent wide">Intentar de nuevo</button>
+          <button id="btn-q-again" class="btn btn-accent wide" data-i18n="quiz.otra">Intentar de nuevo</button>
         </div>
       </section>
 
       <section data-panel="progreso" hidden>
         <div id="prog-user"></div>
-        <div class="progress-head"><h4>Mis intentos</h4><button id="btn-export-progress" type="button" class="btn btn-ghost">Exportar CSV</button></div>
+        <div class="progress-head"><h4 data-i18n="prog.intentos">Mis intentos</h4><button id="btn-export-progress" type="button" class="btn btn-ghost" data-i18n="prog.exportar">Exportar CSV</button></div>
         <div id="prog-stats" class="readout"></div>
-        <table class="table"><thead><tr><th>Fecha</th><th>Modo</th><th>Sistema</th><th>Nota</th></tr></thead>
+        <table class="table"><thead><tr><th data-i18n="prog.fecha">Fecha</th><th data-i18n="prog.modo">Modo</th><th data-i18n="prog.sistema">Sistema</th><th data-i18n="prog.nota">Nota</th></tr></thead>
           <tbody id="prog-table"></tbody></table>
-        <h4>Ranking del curso</h4>
+        <h4 data-i18n="prog.ranking">Ranking del curso</h4>
         <ol id="ranking" class="ranking"></ol>
       </section>
     </aside>
 
-    <button id="btn-toggle-left" class="fab" type="button" aria-controls="panel-left" aria-expanded="false">☰ Sistemas</button>
+    <button id="btn-toggle-left" class="fab" type="button" aria-controls="panel-left" aria-expanded="false" data-i18n="izq.sistemas.boton">☰ Sistemas</button>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </main>
 
   <!-- Modal de usuario -->
   <dialog id="dlg-user" class="dialog">
     <form method="dialog" id="form-user">
-      <h3 id="dlg-user-title">Iniciar sesión</h3>
-      <p id="dlg-offline" class="muted small" hidden>Modo demostración: aquí no se crean cuentas reales ni se verifican contraseñas. El perfil y los resultados permanecen únicamente en este navegador.</p>
-      <label>Usuario <input name="usuario" required minlength="3" autocomplete="username"></label>
-      <label id="lbl-nombre" hidden>Nombre completo <input name="nombre" autocomplete="name"></label>
-      <label id="lbl-password">Contraseña <input name="password" type="password" minlength="8" autocomplete="current-password"></label>
+      <h3 id="dlg-user-title" data-i18n="top.login">Iniciar sesión</h3>
+      <p id="dlg-offline" class="muted small" hidden data-i18n="user.demo">Modo demostración: aquí no se crean cuentas reales ni se verifican contraseñas. El perfil y los resultados permanecen únicamente en este navegador.</p>
+      <label><span data-i18n="user.usuario">Usuario</span> <input name="usuario" required minlength="3" autocomplete="username"></label>
+      <label id="lbl-nombre" hidden><span data-i18n="user.nombre">Nombre completo</span> <input name="nombre" autocomplete="name"></label>
+      <label id="lbl-password"><span data-i18n="user.password">Contraseña</span> <input name="password" type="password" minlength="8" autocomplete="current-password"></label>
       <p id="dlg-error" class="error"></p>
       <div class="btn-row">
-        <button type="submit" class="btn btn-accent" id="btn-submit-user">Entrar</button>
-        <button type="button" class="btn btn-ghost" id="btn-switch-user">Crear cuenta</button>
-        <button type="button" class="btn btn-ghost" id="btn-close-user">Cancelar</button>
+        <button type="submit" class="btn btn-accent" id="btn-submit-user" data-i18n="user.entrar">Entrar</button>
+        <button type="button" class="btn btn-ghost" id="btn-switch-user" data-i18n="user.crear">Crear cuenta</button>
+        <button type="button" class="btn btn-ghost" id="btn-close-user" data-i18n="comun.cancelar">Cancelar</button>
       </div>
     </form>
   </dialog>
 
   <!-- Modal de RA (cuando el dispositivo no la soporta) -->
   <dialog id="dlg-ar" class="dialog">
-    <h3>Realidad aumentada</h3>
+    <h3 data-i18n="ra.titulo">Realidad aumentada</h3>
     <p id="ar-aviso" class="error"></p>
-    <p>Para ver el modelo en realidad aumentada ábrelo desde el celular:</p>
+    <p data-i18n="ra.intro">Para ver el modelo en realidad aumentada ábrelo desde el celular:</p>
     <ol class="small">
-      <li>Entra a <b>https://stroykhow.github.io/anatomia-lab/</b> (o a la URL <b>https://…ngrok…</b> si usan el servidor).</li>
-      <li><b>Android con ARCore</b> (Chrome): el modelo aparece solo sobre el piso o la mesa y queda fijo; puedes caminar a su alrededor.</li>
-      <li><b>iPhone</b> (Safari): se abre en AR Quick Look, también anclado a la superficie.</li>
-      <li><b>Otros celulares</b>: modo cámara con giroscopio; el modelo se mantiene al frente al girar el celular.</li>
+      <li data-i18n-html="ra.paso1">Entra a <b>https://stroykhow.github.io/anatomia-lab/</b> (o a la URL <b>https://…ngrok…</b> si usan el servidor).</li>
+      <li data-i18n-html="ra.paso2"><b>Android con ARCore</b> (Chrome): el modelo aparece solo sobre el piso o la mesa y queda fijo; puedes caminar a su alrededor.</li>
+      <li data-i18n-html="ra.paso3"><b>iPhone</b> (Safari): se abre en AR Quick Look, también anclado a la superficie.</li>
+      <li data-i18n-html="ra.paso4"><b>Otros celulares</b>: modo cámara con giroscopio; el modelo se mantiene al frente al girar el celular.</li>
     </ol>
-    <p class="small muted">Dirección actual: <code id="ar-url"></code></p>
+    <p class="small muted"><span data-i18n="ra.direccion">Dirección actual:</span> <code id="ar-url"></code></p>
     <div class="btn-row">
-      <button class="btn" id="btn-glb">Descargar modelo .glb</button>
-      <button class="btn btn-ghost" id="btn-close-ar">Cerrar</button>
+      <button class="btn" id="btn-glb" data-i18n="ra.glb">Descargar modelo .glb</button>
+      <button class="btn btn-ghost" id="btn-close-ar" data-i18n="comun.cerrar">Cerrar</button>
     </div>
   </dialog>
 
   <!-- Capa sobre la cámara en sesión WebXR -->
   <div id="ar-overlay" hidden>
-    <div class="ar-hint" id="ar-hint">Mueve el celular lentamente y toca la superficie para colocar el modelo</div>
+    <div class="ar-hint" id="ar-hint" data-i18n="ra.hint.inicial">Mueve el celular lentamente y toca la superficie para colocar el modelo</div>
     <div class="ar-buttons">
-      <button class="btn" id="ar-recenter">Recolocar</button>
-      <button class="btn" id="ar-scale">Tamaño real</button>
-      <button class="btn btn-accent" id="ar-exit">Salir de RA</button>
+      <button class="btn" id="ar-recenter" data-i18n="ra.recolocar">Recolocar</button>
+      <button class="btn" id="ar-scale" data-i18n="ra.real">Tamaño real</button>
+      <button class="btn btn-accent" id="ar-exit" data-i18n="ra.salir">Salir de RA</button>
     </div>
   </div>
 
