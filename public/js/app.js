@@ -7,6 +7,7 @@ import { buildModel } from './modelo.js';
 import { SISTEMAS, ESTRUCTURAS, PREGUNTAS_EXTRA } from './datos.js';
 import { api } from './api.js';
 import { t, idioma, aplicarTraducciones, cambiarIdioma } from './idioma.js';
+import { aplicarContenidoIngles } from './datos_en.js';
 
 aplicarTraducciones();
 
@@ -70,6 +71,8 @@ floor.add(sombra);
 scene.add(floor);
 
 const M = buildModel();
+// En inglés se reemplaza el contenido (órganos, sistemas, preguntas y etapas) antes de construir la interfaz.
+if (idioma() === 'en') aplicarContenidoIngles(SISTEMAS, ESTRUCTURAS, PREGUNTAS_EXTRA, M.anim?.digest?.stages);
 scene.add(M.root);
 const { registry } = M;
 
@@ -637,9 +640,10 @@ $('#btn-leer').onclick = () => {
   const e = ESTRUCTURAS[state.seleccion];
   if (!e || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(`${e.nombre}. ${e.funcion} ¿Sabías que? ${e.dato}`);
-  u.lang = 'es-ES';
-  const voz = speechSynthesis.getVoices().find((v) => v.lang.startsWith('es'));
+  const u = new SpeechSynthesisUtterance(`${e.nombre}. ${e.funcion} ${t('explorar.sabias')} ${e.dato}`);
+  // La voz usa el idioma activo: español (es-ES) o inglés (en-US).
+  u.lang = idioma() === 'en' ? 'en-US' : 'es-ES';
+  const voz = speechSynthesis.getVoices().find((v) => v.lang.startsWith(idioma()));
   if (voz) u.voice = voz;
   speechSynthesis.speak(u);
 };
