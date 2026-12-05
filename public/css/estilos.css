@@ -43,6 +43,7 @@ code { background: #f0f2f5; padding: 1px 6px; border-radius: 6px; font-size: .88
 .btn-accent:hover { background: #0b6b74; border-color: #0b6b74; }
 .btn-ghost { background: transparent; border-color: transparent; }
 .btn-ghost:hover { background: #f0f2f5; border-color: transparent; }
+.lang-btn { font-weight: 700; letter-spacing: .04em; min-width: 44px; border-color: #d9dee7; }
 .btn.wide { width: 100%; margin-top: 10px; }
 .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
