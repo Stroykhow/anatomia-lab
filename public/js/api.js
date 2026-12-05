@@ -1,3 +1,5 @@
+import { t, traducirError } from './idioma.js';
+
 // Cliente del servidor. Si la página se abre sin el servidor (por ejemplo,
 // como demo estática), cambia a "modo local" y guarda todo en el navegador.
 
@@ -19,7 +21,7 @@ async function req(method, url, body) {
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  if (!res.ok) throw new Error(traducirError(data.error || `Error ${res.status}`));
   return data;
 }
 
@@ -60,7 +62,7 @@ export const api = {
   },
 
   _local({ usuario: u, nombre }) {
-    if (!u || !/^[a-zA-Z0-9_.-]{3,30}$/.test(u)) throw new Error('Usuario: de 3 a 30 caracteres, sin espacios');
+    if (!u || !/^[a-zA-Z0-9_.-]{3,30}$/.test(u)) throw new Error(t('user.error.usuario'));
     usuario = { id: 0, usuario: u, nombre: nombre || u };
     store.set('anat_local_usuario', usuario);
     return usuario;

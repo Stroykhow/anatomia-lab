@@ -121,3 +121,25 @@ Flujo sugerido para el equipo: una rama por módulo (`feature/visor`, `feature/a
 - Se mantiene la **diferencia entre modo demo de GitHub Pages y modo servidor**: en modo demo no hay autenticación real ni ranking compartido.
 
 **Importante:** no publicar sin probar la web en escritorio y móvil. La RA depende del dispositivo, permisos de cámara, navegador y HTTPS. El servidor básico no está diseñado para exposición pública de alta demanda; las notas de un quiz se envían desde el cliente y no son certificación académica a prueba de manipulación.
+
+## Idiomas: español / inglés
+
+La plataforma es bilingüe. El botón **EN / ES** de la barra superior cambia todo el idioma, y la elección queda guardada en el navegador.
+
+| Qué se traduce | Dónde está |
+|---|---|
+| Interfaz: botones, menús, mensajes, quiz, progreso y RA (162 textos) | `public/js/idioma.js` → objeto `TEXTOS` |
+| Contenido: 8 sistemas, 87 estructuras, preguntas y etapas de la digestión | `public/js/datos_en.js` |
+| Voz del botón **Escuchar / Listen** | `app.js` usa `es-ES` o `en-US` según el idioma |
+| Errores que envía el servidor | `idioma.js` → `ERRORES_SERVIDOR_EN` (el servidor no cambia) |
+
+**Cómo funciona:**
+
+- En el HTML, cada texto lleva un atributo como `data-i18n="top.explorar"`. Al cargar la página, `aplicarTraducciones()` lo reemplaza por el texto del idioma activo. También existen `data-i18n-html`, `data-i18n-title`, `data-i18n-aria` y `data-i18n-placeholder`.
+- En JavaScript se usa `t('clave')`, que admite variables: `t('quiz.num', { i: 1, n: 10 })` → "Question 1 of 10".
+- En inglés, `aplicarContenidoIngles()` reemplaza los textos de `datos.js` por los de `datos_en.js` sin tocar colores, ids ni el modelo 3D.
+- Al cambiar de idioma, la página se recarga para reconstruir listas, preguntas y paneles en el idioma nuevo.
+
+**Agregar un texto nuevo:** crear la clave en `TEXTOS.es` y en `TEXTOS.en`, y usarla con `data-i18n` o `t()`. **Agregar un órgano nuevo:** además de `datos.js` y `modelo.js`, agregar su traducción en `ESTRUCTURAS_EN`.
+
+`npm test` incluye pruebas (`tests/idioma.test.js`) que verifican que ningún texto, órgano, pregunta o error del servidor quede sin traducción.
