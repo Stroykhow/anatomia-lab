@@ -426,3 +426,23 @@ export function cambiarIdioma(nuevo) {
   try { localStorage.setItem(CLAVE_GUARDADA, nuevo); } catch { /* nada */ }
   location.reload();
 }
+
+// Mensajes de error que envía el servidor (server.js responde en español).
+// Si la página está en inglés, se muestran traducidos; si no se reconoce el mensaje, se deja igual.
+export const ERRORES_SERVIDOR_EN = {
+  'Cuerpo demasiado grande': 'Request too large',
+  'JSON inválido': 'Invalid JSON',
+  'Usuario: 3–30 caracteres (letras, números, . _ -)': 'Username: 3–30 characters (letters, numbers, . _ -)',
+  'La contraseña debe tener entre 8 y 128 caracteres': 'The password must be between 8 and 128 characters long',
+  'Ese usuario ya existe': 'That username already exists',
+  'Nombre inválido': 'Invalid name',
+  'Demasiados intentos. Prueba de nuevo en 15 minutos.': 'Too many attempts. Try again in 15 minutes.',
+  'Usuario o contraseña incorrectos': 'Incorrect username or password',
+  'Debes iniciar sesión': 'You must sign in',
+  'Puntaje inválido': 'Invalid score',
+  'Ruta no encontrada': 'Route not found'
+};
+
+export function traducirError(mensaje) {
+  return actual === 'en' ? (ERRORES_SERVIDOR_EN[mensaje] ?? mensaje) : mensaje;
+}

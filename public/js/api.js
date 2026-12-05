@@ -1,4 +1,4 @@
-import { t } from './idioma.js';
+import { t, traducirError } from './idioma.js';
 
 // Cliente del servidor. Si la página se abre sin el servidor (por ejemplo,
 // como demo estática), cambia a "modo local" y guarda todo en el navegador.
@@ -21,7 +21,7 @@ async function req(method, url, body) {
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  if (!res.ok) throw new Error(traducirError(data.error || `Error ${res.status}`));
   return data;
 }
 
