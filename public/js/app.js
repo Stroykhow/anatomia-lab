@@ -6,6 +6,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildModel } from './modelo.js';
 import { SISTEMAS, ESTRUCTURAS, PREGUNTAS_EXTRA } from './datos.js';
 import { api } from './api.js';
+import { t, idioma, aplicarTraducciones, cambiarIdioma } from './idioma.js';
+
+aplicarTraducciones();
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -598,7 +601,7 @@ function syncUserDialog() {
   $('#btn-switch-user').textContent = registroMode ? 'Ya tengo cuenta' : 'Crear cuenta';
 }
 function updateUserButton() {
-  $('#btn-user').textContent = api.usuario ? api.usuario.nombre.split(' ')[0] : 'Iniciar sesión';
+  $('#btn-user').textContent = api.usuario ? api.usuario.nombre.split(' ')[0] : t('top.login');
 }
 $('#btn-export-progress').onclick = () => {
   const rows = window.anatomiaUltimosResultados || [];
@@ -747,6 +750,7 @@ function showARDialog(soloId, aviso) {
   $('#dlg-ar').showModal();
 }
 $('#btn-ar').onclick = () => startAR(null);
+$('#btn-lang').onclick = () => cambiarIdioma(idioma() === 'es' ? 'en' : 'es');
 $('#btn-close-ar').onclick = () => $('#dlg-ar').close();
 $('#btn-glb').onclick = async () => {
   const model = buildARModel($('#dlg-ar').dataset.solo || null);

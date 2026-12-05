@@ -23,16 +23,17 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark">A</span>
-      <div><strong>AnatomíaLab</strong><small>Laboratorio virtual de anatomía humana</small></div>
+      <div><strong>AnatomíaLab</strong><small data-i18n="top.subtitulo">Laboratorio virtual de anatomía humana</small></div>
     </div>
     <nav class="tabs" id="tabs" aria-label="Secciones de AnatomíaLab">
-      <button type="button" data-modo="explorar" class="active" aria-current="page">Explorar</button>
-      <button type="button" data-modo="simular">Simular</button>
-      <button type="button" data-modo="evaluar">Evaluar</button>
-      <button type="button" data-modo="progreso">Mi progreso</button>
+      <button type="button" data-modo="explorar" class="active" aria-current="page" data-i18n="top.explorar">Explorar</button>
+      <button type="button" data-modo="simular" data-i18n="top.simular">Simular</button>
+      <button type="button" data-modo="evaluar" data-i18n="top.evaluar">Evaluar</button>
+      <button type="button" data-modo="progreso" data-i18n="top.progreso">Mi progreso</button>
     </nav>
     <div class="top-actions">
-      <button id="btn-ar" class="btn btn-accent" title="Ver en realidad aumentada">Ver en RA</button>
+      <button id="btn-lang" class="btn btn-ghost lang-btn" type="button" data-i18n="idioma.boton" data-i18n-title="idioma.titulo" data-i18n-aria="idioma.titulo">EN</button>
+      <button id="btn-ar" class="btn btn-accent" data-i18n="top.ra" data-i18n-title="top.ra.titulo">Ver en RA</button>
       <button id="btn-user" class="btn btn-ghost">Iniciar sesión</button>
     </div>
   </header>
