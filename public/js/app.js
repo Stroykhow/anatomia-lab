@@ -1042,3 +1042,105 @@ applyVisibility();
 updateSimLabels();
 $('#loading').remove();
 api.init().then(() => { updateUserButton(); });
+
+
+// =====================================================
+// ANATOMÍA LAB — RA SIN BOTONES
+// Gestos para WebXR y vista interior
+// =====================================================
+
+// Permitir manipular el modelo WebXR con los dedos.
+const xrTouchPoints = new Map();
+let xrPinchDistance = null;
+let ultimoToqueRA = 0;
+
+const zonaRA = document.getElementById('ar-gesture-zone');
+
+// Evitar que los gestos activen otra colocación.
+zonaRA.addEventListener('beforexrselect', (event) => {
+  event.preventDefault();
+});
+
+zonaRA.addEventListener('pointerdown', (event) => {
+  if (!ar) return;
+
+  event.preventDefault();
+
+  zonaRA.setPointerCapture(event.pointerId);
+
+  xrTouchPoints.set(event.pointerId, {
+    x: event.clientX,
+    y: event.clientY,
+    inicioX: event.clientX,
+    inicioY: event.clientY
+  });
+
+  xrPinchDistance = null;
+});
+
+zonaRA.addEventListener('pointermove', (event) => {
+  if (!ar || !xrTouchPoints.has(event.pointerId)) return;
+
+  event.preventDefault();
+
+  const anterior = xrTouchPoints.get(event.pointerId);
+
+  const dx = event.clientX - anterior.x;
+  const dy = event.clientY - anterior.y;
+
+  xrTouchPoints.set(event.pointerId, {
+    ...anterior,
+    x: event.clientX,
+    y: event.clientY
+  });
+
+  // Un dedo: rotar e inclinar libremente.
+  if (xrTouchPoints.size === 1) {
+    rotateAR(dx * 0.009, dy * 0.007);
+  }
+
+  // Dos dedos: acercar y alejar.
+  if (xrTouchPoints.size === 2) {
+    const puntos = [...xrTouchPoints.values()];
+
+    const distancia = Math.hypot(
+      puntos[0].x - puntos[1].x,
+      puntos[0].y - puntos[1].y
+    );
+
+    if (xrPinchDistance && distancia > 0) {
+      zoomAR(distancia / xrPinchDistance);
+    }
+
+    xrPinchDistance = distancia;
+  }
+});
+
+function terminarToqueRA(event) {
+  const punto = xrTouchPoints.get(event.pointerId);
+
+  if (ar && punto && xrTouchPoints.size === 1) {
+    const movimiento = Math.hypot(
+      event.clientX - punto.inicioX,
+      event.clientY - punto.inicioY
+    );
+
+    if (movimiento < 12) {
+      const ahora = performance.now();
+
+      // Dos toques: mostrar u ocultar estructuras externas.
+      if (ahora - ultimoToqueRA < 350) {
+        interiorAR();
+        ultimoToqueRA = 0;
+      } else {
+        ultimoToqueRA = ahora;
+      }
+    }
+  }
+
+  xrTouchPoints.delete(event.pointerId);
+  xrPinchDistance = null;
+}
+
+zonaRA.addEventListener('pointerup', terminarToqueRA);
+zonaRA.addEventListener('pointercancel', terminarToqueRA);
